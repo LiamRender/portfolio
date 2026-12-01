@@ -193,15 +193,23 @@ function avoidTable() {
   ], D.avoids, (r) => detail({ ticker: r.ticker }));
 }
 
+const until = (r) => {
+  const span = (n) => (n < 60 ? `${n}d` : `~${Math.round(n / 30.4)} mo`);
+  if (r.exact) return r.days < 0 ? `${-r.days}d ago` : r.days === 0 ? "today" : `in ${span(r.days)}`;
+  return r.days_end < 0 ? "window passed" : `by ${span(r.days_end)}`;  // guided window: latest it should land
+};
+
 function catalysts() {
-  if (!D.catalysts.length) return;
-  $("#catalysts-card").hidden = false;
+  if (!D.catalysts.length) { $("#t-cat").innerHTML = '<tbody><tr><td class="note">No upcoming catalysts recorded.</td></tr></tbody>'; return; }
   table($("#t-cat"), [
-    { key: "date", label: "Date", fmt: (r) => fmtDate(r.date) },
-    { key: "ticker", label: "Ticker", fmt: (r) => `<span class="tick">${esc(r.ticker)}</span>` },
+    { key: "end", label: "When", fmt: (r) => `<b>${esc(r.when)}</b>${r.exact ? "" : ' <span class="flag">guided</span>'}`, sort: (r) => r.end },
+    { key: "days_end", label: "", num: true, fmt: (r) => `<span class="flag">${until(r)}</span>` },
+    { key: "ticker", label: "Ticker", fmt: (r) => `<span class="tick">${esc(r.ticker)}</span><br><span class="flag">${esc(r.name || "")}</span>` },
+    { key: "weight", label: "Weight", num: true, fmt: (r) => pct(r.weight, 1, false) },
+    { key: "type", label: "Type", fmt: (r) => `<span class="tag">${esc(r.type)}</span>` },
     { key: "event", label: "Event" },
     { key: "note", label: "Notes", cls: () => "note" },
-  ], D.catalysts);
+  ], D.catalysts, (r) => detail(D.open_positions.find((p) => p.ticker === r.ticker) || { ticker: r.ticker }));
 }
 
 function riskCharts() {
@@ -313,7 +321,9 @@ function detail(row) {
   ].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("") : "";
   const links = [[d.model_url, "Model"], [d.thesis_url, "Full write-up"]].filter(([u]) => u);
   $("#d-links").innerHTML = links.map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l} ↗</a>`).join(" ");
-  $("#d-thesis").innerHTML = d.thesis_md ? md(d.thesis_md) : "";
+  const cats = D.catalysts.filter((c) => c.ticker === t);
+  $("#d-thesis").innerHTML = (cats.length ? `<h4>Upcoming catalysts</h4><ul>${cats.map((c) => `<li><b>${esc(c.when)}</b> · ${esc(c.event)}${c.note ? ` <span class="flag">(${esc(c.note)})</span>` : ""}</li>`).join("")}</ul>` : "") +
+    (d.thesis_md ? md(d.thesis_md) : "");
   $("#d-timeline").innerHTML = d.events.map((e) => `<li><div class="when">${fmtDate(e.date)} · <b>${e.action}${e.direction ? " " + e.direction : ""}</b>${isNum(e.price) ? " @ " + money(e.price) : ""}${isNum(e.weight) && e.action !== "CLOSE" ? ` · ${e.weight}% of NAV` : ""}</div>${e.note ? `<p>${esc(e.note)}</p>` : ""}</li>`).join("");
 
   $("#detail").showModal();

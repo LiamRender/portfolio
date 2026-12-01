@@ -24,7 +24,7 @@
 </header>
 
 <nav class="tabs" aria-label="Sections">
-  <a href="#performance">Performance</a><a href="#positions">Open book</a><a href="#closed">Closed trades</a>
+  <a href="#performance">Performance</a><a href="#positions">Open book</a><a href="#catalysts">Catalysts</a><a href="#closed">Closed trades</a>
   <a href="#avoids">Avoid calls</a><a href="#risk">Risk &amp; attribution</a><a href="#method">Methodology</a>
 </nav>
 
@@ -48,6 +48,12 @@
   <div class="table-wrap"><table id="t-open" class="data"></table></div>
 </section>
 
+<section id="catalysts" class="card">
+  <div class="card-head"><h2>Upcoming catalysts</h2>
+    <p class="hint">Major scheduled events for names in the current book: FDA decisions, pivotal data, filings, earnings.</p></div>
+  <div class="table-wrap"><table id="t-cat" class="data"></table></div>
+</section>
+
 <section id="closed" class="card">
   <div class="card-head"><h2>Closed trades</h2><p class="hint" id="closed-summary"></p></div>
   <div class="table-wrap"><table id="t-closed" class="data"></table></div>
@@ -58,10 +64,6 @@
   <div class="table-wrap"><table id="t-avoid" class="data"></table></div>
 </section>
 
-<section id="catalysts-card" class="card" hidden>
-  <div class="card-head"><h2>Upcoming catalysts</h2></div>
-  <div class="table-wrap"><table id="t-cat" class="data"></table></div>
-</section>
 
 <section id="risk" class="grid2">
   <div class="card"><h2>Contribution to return by position</h2><div id="chart-contrib" class="chart tall"></div></div>

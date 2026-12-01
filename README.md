@@ -36,6 +36,9 @@ Add a row to `data/trades.csv` and push:
 - The model portfolio is a hypothetical $1,000 (`START_NAV` in `portfolio/config.py`).
 - `price`: the price as printed that day (blank means that day's close)
 
+Upcoming major catalysts for names you hold go in `data/catalysts.csv` (`date,ticker,type,event,note`;
+date can be exact, `2027-02`, `2027-Q1`, `2027-H2` or `2027`).
+
 Add new tickers to `data/tickers.csv` (sector, model link). Long write-ups go in `theses/TICKER.md`
 (see `theses/_TEMPLATE.md`).
 

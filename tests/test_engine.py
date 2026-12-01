@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from portfolio import analytics, engine
-from portfolio.io import ValidationError, validate_trades, load_trades
+from portfolio.io import ValidationError, validate_trades, load_trades, load_catalysts, parse_window
 from portfolio.market import Market
 
 DATES = pd.bdate_range("2026-01-05", periods=6)
@@ -209,6 +209,25 @@ def test_validation_rejects(body, msg):
     src = _csv("date,ticker,action,direction,price,weight,note\n" + body)
     with pytest.raises(ValidationError, match=msg):
         load_trades(src)
+
+
+@pytest.mark.parametrize("raw, start, end, label", [
+    ("2026-12-30", "2026-12-30", "2026-12-30", "Dec 30, 2026"),
+    ("2027-02", "2027-02-01", "2027-02-28", "Feb 2027"),
+    ("2027-q1", "2027-01-01", "2027-03-31", "Q1 2027"),
+    ("2027-H2", "2027-07-01", "2027-12-31", "2H 2027"),
+    ("2027", "2027-01-01", "2027-12-31", "2027"),
+])
+def test_catalyst_windows(raw, start, end, label):
+    s, e, lab = parse_window(raw)
+    assert (s, e, lab) == (pd.Timestamp(start), pd.Timestamp(end), label)
+
+
+def test_catalyst_bad_date_fails_loudly(tmp_path):
+    p = tmp_path / "c.csv"
+    p.write_text("date,ticker,type,event,note\nsoon,XYZ,FDA,PDUFA,\n")
+    with pytest.raises(ValidationError, match="must look like"):
+        load_catalysts(p)
 
 
 def test_validation_accepts_excel_style_dates_and_percent_signs():

@@ -62,7 +62,8 @@ Status: ✅ done · 🔜 next · ⬜ later
   today). 🔜 Upload models for CELC, COGT, CVNA, DNTH, IDYA, INSM, IONS, MANH, MSTR, NRG, PRAX, QURE, VIR
 - 🔜 Write `theses/TICKER.md` for the 3–5 best calls (OKLO, AVXL, ATYR, CRNX, MANH) and the biggest miss
   (QURE, PYPL): thesis, variant view vs consensus, valuation, catalysts, risks, what happened, lessons
-- 🔜 Fill `data/catalysts.csv` for open biotech names (PDUFA dates, readouts), since that is the edge the book claims
+- ✅ Upcoming catalysts section: major events for names in the book, exact dates or guided windows
+  (researched 2026-12-01; keep it current as dates are set or events pass)
 - 🔜 Write a "Process" section: idea sourcing, how position size is chosen, when to add (risk rules are done)
 - ✅ Attribution over time: cumulative contribution by long / short / cash and by sector (top 2 + Other)
 - ✅ Risk rules on the site: max position 30%, shorts force-covered at a 120% loss, discretionary trims;

@@ -132,6 +132,68 @@ def validate_trades(df: pd.DataFrame) -> list[str]:
     return warnings
 
 
+CATALYST_TYPES = {"FDA", "DATA", "REGULATORY", "EARNINGS", "OTHER"}
+
+
+def parse_window(s: str) -> tuple[pd.Timestamp, pd.Timestamp, str]:
+    """A catalyst date: exact day or a guided window -> (start, end, display label).
+
+    Accepts 2026-12-30, 2027-02 (a month), 2027-Q1, 2027-H2, or 2027 (a year).
+    """
+    s = s.strip().upper()
+    m = pd.Series([s]).str.extract(r"^(\d{4})(?:-(Q[1-4]|H[12]|\d{2})(?:-(\d{2}))?)?$").iloc[0]
+    if m.isna().all():
+        raise ValueError(s)
+    year, part, day = m[0], m[1], m[2]
+    y = int(year)
+    if isinstance(day, str):
+        d = pd.Timestamp(f"{year}-{part}-{day}")
+        return d, d, f"{d:%b} {d.day}, {y}"
+    if not isinstance(part, str):
+        return pd.Timestamp(y, 1, 1), pd.Timestamp(y, 12, 31), f"{y}"
+    if part.startswith("Q"):
+        q = int(part[1])
+        start = pd.Timestamp(y, 3 * q - 2, 1)
+        return start, start + pd.offsets.QuarterEnd(0), f"{part} {y}"
+    if part.startswith("H"):
+        h = int(part[1])
+        return pd.Timestamp(y, 6 * h - 5, 1), pd.Timestamp(y, 6 * h, 30 if h == 1 else 31), f"{'1H' if h == 1 else '2H'} {y}"
+    start = pd.Timestamp(y, int(part), 1)
+    return start, start + pd.offsets.MonthEnd(0), f"{start:%b} {y}"
+
+
+def load_catalysts(path=config.CATALYSTS_CSV) -> pd.DataFrame:
+    cols = ["date", "ticker", "type", "event", "note"]
+    if not path.exists():
+        return pd.DataFrame(columns=cols + ["start", "end", "when"])
+    df = _read_csv(path)
+    for c in cols:
+        if c not in df.columns:
+            df[c] = ""
+    df = df[(df["ticker"] != "") | (df["event"] != "")].copy()
+    df["row"] = df.index + 2
+    df["ticker"] = df["ticker"].str.upper()
+    df["type"] = df["type"].str.upper().replace("", "OTHER")
+    errors, parsed = [], []
+    for r in df.itertuples():
+        loc = f"catalysts.csv row {r.row} ({r.ticker})"
+        try:
+            parsed.append(parse_window(r.date))
+        except ValueError:
+            errors.append(f"{loc}: date '{r.date}' must look like 2027-01-29, 2027-02, 2027-Q1, 2027-H2 or 2027")
+            parsed.append((pd.NaT, pd.NaT, ""))
+        if r.type not in CATALYST_TYPES:
+            errors.append(f"{loc}: type must be one of {sorted(CATALYST_TYPES)}")
+        if not r.event:
+            errors.append(f"{loc}: event is blank")
+    if errors:
+        raise ValidationError("catalysts.csv has problems:\n  " + "\n  ".join(errors))
+    df["start"] = [p[0] for p in parsed]
+    df["end"] = [p[1] for p in parsed]
+    df["when"] = [p[2] for p in parsed]
+    return df.sort_values(["end", "start", "ticker"]).reset_index(drop=True)
+
+
 def load_inputs() -> Inputs:
     trades, warnings = load_trades()
 
@@ -149,12 +211,7 @@ def load_inputs() -> Inputs:
         warnings.append(f"tickers.csv has no row for {unknown} (sector shows as 'Other')")
     tickers = tickers.set_index("ticker")
 
-    if config.CATALYSTS_CSV.exists():
-        catalysts = _read_csv(config.CATALYSTS_CSV)
-        catalysts["date"] = _parse_dates(catalysts["date"], "catalysts.csv")
-        catalysts["ticker"] = catalysts["ticker"].str.upper()
-    else:
-        catalysts = pd.DataFrame(columns=["date", "ticker", "event", "note"])
+    catalysts = load_catalysts()
 
     profile = json.loads(config.PROFILE_JSON.read_text(encoding="utf-8")) if config.PROFILE_JSON.exists() else {}
     return Inputs(trades, tickers, catalysts, profile, warnings)

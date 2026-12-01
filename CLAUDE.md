@@ -30,7 +30,11 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
 - Risk rules (`config.py`, shown on the site, adopted 2026-12-01): max position 30% (a recorded weight above it
   fails validation; drift above it is warned), shorts force-covered at a 120% loss (breaches warned, never auto-traded),
   trims are discretionary.
-- `data/catalysts.csv`: `date,ticker,event,note` (upcoming FDA decisions, data readouts, earnings).
+- `data/catalysts.csv`: `date,ticker,type,event,note`. **Major catalysts only, for names in the current book**
+  (PDUFA dates, pivotal/Phase 3 data, NDA/BLA filings, earnings for non-biotech names). `date` is an exact day
+  (2027-01-29) or a guided window (2027-02, 2027-Q1, 2027-H2, 2027); `type` is FDA | DATA | REGULATORY | EARNINGS |
+  OTHER. Rows for names not held are hidden (with a warning); a row drops off a week after its window ends.
+  When a catalyst happens, delete the row (record the outcome as a NOTE in trades.csv if it matters to the thesis).
 - `data/profile.json`: name, headline, links shown in the site header.
 - `theses/TICKER.md` (optional): long-form write-up rendered in the position's detail view.
 - `data/manual_prices.csv` (optional): `date,ticker,close`, used to fill gaps in market data.

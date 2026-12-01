@@ -247,9 +247,20 @@ def build(use_cache: bool = True) -> dict:
         )
 
     # ---- catalysts
+    # Only names in today's book; a catalyst drops off a week after its window ends, or when the position closes.
     cats = inp.catalysts
-    cat_rows = [dict(date=r.date, ticker=r.ticker, event=r.event, note=getattr(r, "note", ""))
-                for r in cats.sort_values("date").itertuples() if r.date >= asof - pd.Timedelta(days=7)]
+    held = set(w_now.index)
+    cat_rows = []
+    for r in cats.itertuples():
+        if r.ticker not in held:
+            warnings.append(f"catalysts.csv: {r.ticker} '{r.event}' is not in the current book, so it is hidden.")
+            continue
+        if r.end < asof - pd.Timedelta(days=7):
+            continue
+        cat_rows.append(dict(start=r.start, end=r.end, when=r.when, exact=bool(r.start == r.end),
+                             days=int((r.start - asof).days), days_end=int((r.end - asof).days), ticker=r.ticker, name=meta(r.ticker, "name"),
+                             type=r.type.title() if r.type != "FDA" else "FDA", event=r.event, note=r.note,
+                             weight=float(w_now[r.ticker])))
 
     def strip(tr):
         return {k: v for k, v in tr.items() if k != "events"}

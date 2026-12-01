@@ -1,1 +1,17 @@
-date,ticker,event,note
+date,ticker,type,event,note
+2026-12,ABVX,REGULATORY,Obefazimod NDA submission (ulcerative colitis),Company guided to a December 2026 filing after positive ABTECT maintenance data
+2026-Q4,DNTH,DATA,Phase 2 MoMeNtum topline: claseprubart in multifocal motor neuropathy,Guided Q4 2026
+2026-12-27,PRAX,FDA,PDUFA: relutrigine (SCN2A/SCN8A DEEs),Extended from Sep 27 after a major amendment
+2026-12-30,COGT,FDA,PDUFA: bezuclastinib in non-advanced systemic mastocytosis,GIST approval (Ekitna) came Nov 24 2026
+2027-01-26,MANH,EARNINGS,Q4 2026 earnings,Estimated; not yet confirmed by the company
+2027-01-29,PRAX,FDA,PDUFA: ulixacaltamide (essential tremor),Mid-cycle review completed with no major issues; no AdCom planned
+2027-02,NRG,EARNINGS,Q4 2026 earnings,Estimated (late February in prior years)
+2027-02,OXY,EARNINGS,Q4 2026 earnings,Estimated (Feb 17–24)
+2027-Q1,VIR,DATA,Phase 3 ECLIPSE 2 and 3 topline (hepatitis delta),ECLIPSE 1 met its primary endpoint Nov 2026; FDA filing planned mid-2027
+2027-05-01,QURE,FDA,PDUFA: AMT-130 (Huntington's disease; accelerated approval),Priority review; advisory committee tentatively planned
+2027-05-30,IDYA,FDA,PDUFA: darovasertib + crizotinib (metastatic uveal melanoma),Priority review; no AdCom planned; interim OS mid-2027
+2027-06-25,CELC,FDA,PDUFA: gedatolisib sNDA (PIK3CA-mutant HR+/HER2- breast cancer),PIK3CA wild-type approval (Revtorpyk) came Jul 2026
+2027-06-29,COGT,FDA,PDUFA: bezuclastinib in advanced systemic mastocytosis,
+2027,PRAX,DATA,Phase 2/3 POWER2 topline: vormatrigine (focal epilepsy),NDA planned in 2027 if POWER1 and POWER2 are positive
+2027-H2,IONS,DATA,Phase 3 REVEAL topline: obudanersen (Angelman syndrome),
+2027-Q4,DNTH,DATA,Phase 3 CAPTIVATE Part A topline: claseprubart in CIDP,Guided by year-end 2027
