@@ -152,6 +152,20 @@ def test_regression_recovers_beta_and_alpha():
     assert r["alpha"] == pytest.approx(0.0004, abs=0.0001)
 
 
+def test_cumulative_attribution_adds_up_and_folds_small_groups():
+    idx = pd.bdate_range("2026-01-05", periods=3)
+    contrib = pd.DataFrame({"A": [0.01, 0.02, 0.0], "B": [0.0, -0.01, 0.005], "C": [0.001, 0.0, 0.0],
+                            "D": [0.0, 0.0, 0.0001]}, index=idx)
+    labels = pd.DataFrame({"A": ["Bio"] * 3, "B": ["Energy"] * 3, "C": ["Tech", "Tech", ""],
+                           "D": ["", "", "Fin"]}, index=idx)
+    interest = pd.Series([0.0, 0.0001, 0.0001], index=idx)
+    out = analytics.cumulative_attribution(contrib, labels, max_groups=2, extra={"Cash": interest})
+    assert list(out) == ["Bio", "Energy", "Other", "Cash"]
+    assert out["Other"].iloc[-1] == pytest.approx(0.0011)
+    total = sum(v.iloc[-1] for v in out.values())
+    assert total == pytest.approx(contrib.values.sum() + interest.sum())
+
+
 def test_estimate_beta_weekly():
     idx = pd.bdate_range("2024-01-01", periods=600)
     rng = np.random.default_rng(1)

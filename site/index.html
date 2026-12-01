@@ -69,6 +69,18 @@
     <h2>Exposure over time</h2><div id="chart-exposure" class="chart short"></div>
     <h2 class="mt">Rolling <span id="rb-days"></span>-day beta</h2><div id="chart-beta" class="chart short"></div>
   </div>
+  <div class="card wide">
+    <div class="card-head">
+      <h2>Cumulative contribution to return</h2>
+      <div class="seg" role="group" aria-label="Attribution grouping" id="attr-seg">
+        <button data-view="side" class="on" type="button">Long / short</button>
+        <button data-view="sector" type="button">Sector</button>
+      </div>
+    </div>
+    <div id="chart-attr" class="chart short"></div>
+    <p class="hint">Sum of each group's daily P&amp;L as a share of the prior day's portfolio value; the lines add up to
+      the portfolio's arithmetic return. Smaller sectors are grouped as Other.</p>
+  </div>
   <div class="card"><h2>Current sector exposure</h2><div id="chart-sector" class="chart short"></div></div>
   <div class="card"><h2>Risk statistics</h2><table id="t-risk" class="data compact"></table></div>
 </section>

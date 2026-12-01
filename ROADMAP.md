@@ -63,7 +63,7 @@ Status: ✅ done · 🔜 next · ⬜ later
   (QURE, PYPL): thesis, variant view vs consensus, valuation, catalysts, risks, what happened, lessons
 - 🔜 Fill `data/catalysts.csv` for open biotech names (PDUFA dates, readouts), since that is the edge the book claims
 - 🔜 Write a "Process" section: idea sourcing, how position size is chosen, when to add/trim/stop out, short rules
-- ⬜ Attribution by sector and by long vs short over time
+- ✅ Attribution over time: cumulative contribution by long / short / cash and by sector (top 2 + Other)
 - ⬜ Risk guardrails shown on the site (max position size, max gross, stop-review triggers) and breaches flagged
 - ⬜ Custom domain
 

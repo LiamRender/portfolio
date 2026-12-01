@@ -225,6 +225,8 @@ function riskCharts() {
     { name: "Rolling beta", x: s.rolling_beta_dates, y: s.rolling_beta, type: "scatter", mode: "lines", line: { color: css("--series-1"), width: 2 }, hovertemplate: "%{y:.2f}<extra></extra>" },
   ], baseLayout({ showlegend: false }), PLOT_CFG);
 
+  attrChart();
+
   const sec = [...D.sectors].reverse();
   Plotly.react("chart-sector", [
     { name: "Long", type: "bar", orientation: "h", y: sec.map((r) => r.sector), x: sec.map((r) => r.long), marker: { color: css("--series-1") }, hovertemplate: "%{x:.1%}<extra>Long</extra>" },
@@ -253,6 +255,22 @@ function riskCharts() {
   ];
   $("#t-risk").innerHTML = `<thead><tr>${rows[0].map((h, i) => `<th class="${i ? "num" : ""}">${h}</th>`).join("")}</tr></thead><tbody>` +
     rows.slice(1).map((r) => `<tr>${r.map((c, i) => `<td class="${i ? "num" : ""}">${c}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+
+let attrView = "side";
+function attrChart() {
+  const A = D.attribution, groups = A[attrView], names = Object.keys(groups);
+  // Fixed slots: the two main groups take series 1 and 2; Cash / Other are recessive dotted gray.
+  // Long/Short keep the site-wide colors (long = series 1, short = series 2).
+  const main = names.filter((n) => n !== "Cash" && n !== "Other");
+  const slot = (n) => (n === "Long" ? 0 : n === "Short" ? 1 : main.indexOf(n));
+  const style = (n) => (n === "Cash" || n === "Other")
+    ? { color: css("--text-secondary"), width: 1.5, dash: n === "Cash" ? "dot" : "dash" }
+    : { color: css(slot(n) === 0 ? "--series-1" : "--series-2"), width: 2 };
+  Plotly.react("chart-attr", names.map((n) => ({
+    name: n, x: A.dates, y: groups[n], type: "scatter", mode: "lines", line: style(n),
+    hovertemplate: "%{y:+.1%}<extra>" + esc(n) + "</extra>",
+  })), baseLayout({ yaxis: { ...baseLayout().yaxis, tickformat: ".0%" } }), PLOT_CFG);
 }
 
 // ---------------------------------------------------------------- detail dialog
@@ -299,9 +317,13 @@ async function main() {
   }
   header(); kpis(); monthly(); openBook(); closedTrades(); avoidTable(); catalysts(); renderCharts();
 
-  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("#performance .seg button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#performance .seg button").forEach((x) => x.classList.toggle("on", x === b));
     mainView = b.dataset.view; mainChart();
+  }));
+  document.querySelectorAll("#attr-seg button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#attr-seg button").forEach((x) => x.classList.toggle("on", x === b));
+    attrView = b.dataset.view; attrChart();
   }));
   $("#detail .close").addEventListener("click", () => $("#detail").close());
   $("#detail").addEventListener("click", (e) => { if (e.target.id === "detail") $("#detail").close(); });

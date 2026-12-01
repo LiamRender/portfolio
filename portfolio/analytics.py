@@ -87,6 +87,30 @@ def monthly_returns(nav: pd.Series, bench: pd.Series) -> pd.DataFrame:
     return pd.concat([first, m]).pct_change().iloc[1:]
 
 
+def cumulative_attribution(contrib: pd.DataFrame, labels: pd.DataFrame, max_groups: int = 2,
+                           extra: dict[str, pd.Series] | None = None) -> dict[str, pd.Series]:
+    """Cumulative contribution (sum of daily P&L / prior NAV) per group over time.
+
+    contrib: daily contribution per ticker. labels: same shape, the group each ticker belonged to
+    that day ("" = not held; its contribution, e.g. exit-day slippage, goes to the ticker's last group).
+    The `max_groups` largest groups by |total| are kept; the rest fold into "Other". `extra` series
+    (e.g. cash interest) are added as their own groups. Groups always add up to the total.
+    """
+    labels = labels.reindex_like(contrib).replace("", np.nan).ffill().bfill().fillna("Other")
+    groups = {}
+    for g in pd.unique(labels.values.ravel()):
+        groups[g] = contrib.where(labels == g, 0.0).sum(axis=1)
+    order = sorted(groups, key=lambda g: -abs(groups[g].sum()))
+    keep = [g for g in order if g != "Other"][:max_groups]
+    out = {g: groups[g] for g in keep}
+    rest = [g for g in groups if g not in keep]
+    if rest:
+        out["Other"] = sum(groups[g] for g in rest)
+    for k, v in (extra or {}).items():
+        out[k] = v.reindex(contrib.index).fillna(0.0)
+    return {k: v.cumsum() for k, v in out.items()}
+
+
 def hit_rates(trades: list[dict]) -> dict:
     closed = [t for t in trades if t["status"] == "CLOSED"]
     rets = np.array([t["ret"] for t in closed]) if closed else np.array([])

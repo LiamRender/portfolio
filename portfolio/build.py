@@ -150,6 +150,22 @@ def build(use_cache: bool = True) -> dict:
         long=list(weights.clip(lower=0).sum(axis=1)), short=list(weights.clip(upper=0).sum(axis=1)),
         rolling_beta_dates=list(rb.index), rolling_beta=list(rb),
     )
+    # Attribution over time: cumulative contribution by side (long/short/cash) and by sector.
+    side = pd.DataFrame("", index=sim.contrib.index, columns=sim.contrib.columns)
+    for p in positions:
+        lo = mkt.trading_day_on_or_after(p["open_date"])
+        hi = mkt.trading_day_on_or_after(p["close_date"]) if p["close_date"] is not None else None
+        side.loc[lo:hi, p["ticker"]] = p["direction"].title()
+    sector = side.copy()
+    for t in sector.columns:
+        sector[t] = sector[t].where(sector[t] == "", meta(t, "sector", "Other"))
+    cash_extra = {"Cash": sim.interest_contrib}
+    by_side = analytics.cumulative_attribution(sim.contrib, side, max_groups=2, extra=cash_extra)
+    by_sector = analytics.cumulative_attribution(sim.contrib, sector, max_groups=2, extra=cash_extra)
+    attribution = dict(dates=list(sim.contrib.index),
+                       side={k: list(v) for k, v in by_side.items()},
+                       sector={k: list(v) for k, v in by_sector.items()})
+
     monthly = analytics.monthly_returns(sim.nav, b)
     monthly_rows = [dict(month=d.strftime("%Y-%m"), portfolio=r.portfolio, benchmark=r.benchmark)
                     for d, r in monthly.iterrows()]
@@ -209,7 +225,7 @@ def build(use_cache: bool = True) -> dict:
                       start_nav=config.START_NAV, beta_weeks=config.BETA_WEEKS,
                       min_days_to_annualize=config.MIN_DAYS_TO_ANNUALIZE, rolling_beta_days=config.ROLLING_BETA_DAYS),
         stats=stats,
-        series=series, monthly=monthly_rows,
+        series=series, monthly=monthly_rows, attribution=attribution,
         open_positions=sorted([strip(t) for t in trade_rows if t["status"] == "OPEN"], key=lambda r: -abs(r["weight_now"])),
         closed_trades=sorted([strip(t) for t in trade_rows if t["status"] == "CLOSED"], key=lambda r: r["close_date"], reverse=True),
         avoids=avoid_rows, sectors=sector_rows, catalysts=cat_rows, details=details,
