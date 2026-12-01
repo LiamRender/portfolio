@@ -7,8 +7,8 @@ Status: ✅ done · 🔜 next · ⬜ later
 - ✅ Python 3.12 installed (per-user), dependencies in `requirements.txt`
 - ✅ Repo layout: `data/`, `portfolio/`, `site/`, `tests/`, `scripts/`, `theses/`
 - ✅ `git init`, `.gitignore`
-- 🔜 Create the GitHub repo and push (`gh repo create <name> --public --source . --push`)
-- 🔜 Settings → Pages → Source: **GitHub Actions**
+- ✅ Public repo github.com/LiamRender/portfolio (commits use the GitHub no-reply address)
+- ✅ Pages deploys from Actions: https://liamrender.github.io/portfolio/
 
 ## Phase 1: Data migration ✅
 
