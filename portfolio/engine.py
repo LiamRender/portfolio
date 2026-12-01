@@ -266,6 +266,37 @@ def fill_flow(action: str, fill: tuple) -> tuple[str, float] | None:
     return None
 
 
+def running_return(pos: dict, mkt: Market, sim: SimResult) -> pd.Series:
+    """Position return (direction-adjusted) at each close while it is held, from its actual fills.
+
+    Same definition as the trade's headline return: (sale proceeds + units held x price) / dollars
+    invested - 1, negated for shorts. Used to check the short stop-loss rule day by day.
+    """
+    fills = {}
+    for e in pos["events"]:
+        if e["action"] in TRADE_ACTIONS and e["idx"] in sim.fills:
+            f = fill_flow(e["action"], sim.fills[e["idx"]])
+            if f is not None:
+                fills.setdefault(mkt.trading_day_on_or_after(e["date"]), []).append((*f, sim.fills[e["idx"]][2]))
+    t = pos["ticker"]
+    lo = mkt.trading_day_on_or_after(pos["open_date"])
+    hi = mkt.trading_day_on_or_after(pos["close_date"]) if pos["close_date"] is not None else mkt.dates[-1]
+    units = cost = proceeds = 0.0
+    out = {}
+    for d in mkt.dates[(mkt.dates >= lo) & (mkt.dates <= hi)]:
+        for kind, amount, price in fills.get(d, []):
+            if kind == "BUY":
+                units += amount / price
+                cost += amount
+            else:
+                proceeds += units * amount * price
+                units *= 1 - amount
+        if cost:
+            r = (proceeds + units * float(mkt.adj.at[d, t])) / cost - 1
+            out[d] = -r if pos["direction"] == "SHORT" else r
+    return pd.Series(out, dtype=float)
+
+
 def capm_index(mkt: Market, beta: float) -> pd.Series:
     """Price path of a CAPM-fair asset with this beta: daily rf + beta * (rm - rf)."""
     rm = mkt.adj[config.BENCHMARK].pct_change().fillna(0.0)

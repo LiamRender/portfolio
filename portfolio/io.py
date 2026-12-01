@@ -107,8 +107,8 @@ def validate_trades(df: pd.DataFrame) -> list[str]:
             errors.append(f"{loc}: {r.action} needs the target weight (% of NAV) after the trade")
         if r.action in {"OPEN", "ADD", "TRIM"} and pd.notna(r.weight) and r.weight == 0:
             errors.append(f"{loc}: weight 0 means the position is gone; use CLOSE")
-        if pd.notna(r.weight) and r.weight > 100:
-            errors.append(f"{loc}: weight {r.weight} is over 100% of NAV")
+        if pd.notna(r.weight) and r.weight > config.MAX_POSITION_WEIGHT:
+            errors.append(f"{loc}: weight {r.weight:g}% is above the {config.MAX_POSITION_WEIGHT:g}% max position size")
         if r.action in TRADE_ACTIONS and pd.isna(r.price):
             warnings.append(f"{loc}: no price, using that day's market close")
 

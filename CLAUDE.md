@@ -24,7 +24,12 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
     sells or a TRIM actually buys. Whatever is not invested is cash.
   - History before 2026-12-01 was restated at an equal 10% per OPEN, with each ADD doubling the position.
   - Enter prices exactly as printed that day. Never enter split-adjusted prices; the code handles splits.
-- `data/tickers.csv`: `ticker,name,sector,model_url,thesis_url,beta_override`
+- `data/tickers.csv`: `ticker,name,sector,model_url,thesis_url,beta_override`. Model/thesis links are found
+  automatically: `github.com/LiamRender/models/<TICKER>.xlsx` and `github.com/LiamRender/theses/<TICKER>thesis.pdf`
+  are linked when the file exists (`portfolio/links.py`, `config.MODELS_REPO`/`THESES_REPO`). A URL in tickers.csv wins.
+- Risk rules (`config.py`, shown on the site, adopted 2026-12-01): max position 30% (a recorded weight above it
+  fails validation; drift above it is warned), shorts force-covered at a 120% loss (breaches warned, never auto-traded),
+  trims are discretionary.
 - `data/catalysts.csv`: `date,ticker,event,note` (upcoming FDA decisions, data readouts, earnings).
 - `data/profile.json`: name, headline, links shown in the site header.
 - `theses/TICKER.md` (optional): long-form write-up rendered in the position's detail view.

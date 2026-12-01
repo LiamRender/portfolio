@@ -6,3 +6,6 @@ site/data.json
 ~$*.xlsx
 .venv/
 .DS_Store
+
+# Personal resume with contact details: kept out of the public repo unless deliberately published
+/resume.pdf

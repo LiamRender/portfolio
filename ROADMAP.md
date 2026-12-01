@@ -57,14 +57,16 @@ Status: ✅ done · 🔜 next · ⬜ later
 
 ## Phase 5: Recruiter polish 🔜
 
-- 🔜 Fill in `data/profile.json` (name, headline, LinkedIn, resume link)
-- 🔜 Add `model_url` / `thesis_url` for each name in `tickers.csv` (the legacy Model/Thesis columns were just "X")
+- ✅ `data/profile.json`: name, LinkedIn, GitHub. 🔜 Résumé link: waiting on the edited résumé (see below)
+- ✅ Model/thesis links found automatically in github.com/LiamRender/models and /theses (14 models + CRDF thesis
+  today). 🔜 Upload models for CELC, COGT, CVNA, DNTH, IDYA, INSM, IONS, MANH, MSTR, NRG, PRAX, QURE, VIR
 - 🔜 Write `theses/TICKER.md` for the 3–5 best calls (OKLO, AVXL, ATYR, CRNX, MANH) and the biggest miss
   (QURE, PYPL): thesis, variant view vs consensus, valuation, catalysts, risks, what happened, lessons
 - 🔜 Fill `data/catalysts.csv` for open biotech names (PDUFA dates, readouts), since that is the edge the book claims
-- 🔜 Write a "Process" section: idea sourcing, how position size is chosen, when to add/trim/stop out, short rules
+- 🔜 Write a "Process" section: idea sourcing, how position size is chosen, when to add (risk rules are done)
 - ✅ Attribution over time: cumulative contribution by long / short / cash and by sector (top 2 + Other)
-- ⬜ Risk guardrails shown on the site (max position size, max gross, stop-review triggers) and breaches flagged
+- ✅ Risk rules on the site: max position 30%, shorts force-covered at a 120% loss, discretionary trims;
+  breaches flagged (adopted 2026-12-01; pre-rule history shown for reference only)
 - ⬜ Custom domain
 
 ## Open questions

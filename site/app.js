@@ -55,7 +55,8 @@ function header() {
   if (p.name) { $("#name").textContent = p.name; document.title = `${p.name} · Portfolio`; }
   $("#headline").textContent = p.headline || "";
   const links = Object.entries(p.links || {}).filter(([, v]) => v);
-  $("#links").innerHTML = links.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(k[0].toUpperCase() + k.slice(1))}</a>`).join("");
+  const LABEL = { linkedin: "LinkedIn", github: "GitHub", resume: "Résumé" };
+  $("#links").innerHTML = links.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(LABEL[k] || k[0].toUpperCase() + k.slice(1))}</a>`).join("");
   $("#asof").innerHTML = `Prices as of <b>${fmtDate(D.as_of)}</b><br>Inception ${fmtDate(D.inception)}`;
   document.querySelectorAll(".bench-name").forEach((e) => (e.textContent = D.settings.benchmark));
   document.querySelectorAll(".start-nav").forEach((e) => (e.textContent = usd(D.settings.start_nav)));
@@ -273,6 +274,29 @@ function attrChart() {
   })), baseLayout({ yaxis: { ...baseLayout().yaxis, tickformat: ".0%" } }), PLOT_CFG);
 }
 
+function riskRules() {
+  const R = D.risk;
+  const status = (ok, label) => `<span class="status ${ok ? "ok" : "breach"}">${ok ? "✓ Within" : "⚠ Breach"}${label ? " · " + label : ""}</span>`;
+  const openShorts = R.shorts.filter((s) => s.open);
+  const shortBreaches = R.shorts.filter((s) => s.breach_date);
+  const rows = [
+    [status(!R.drift_breaches.length),
+      `<b>Max position size ${pct(R.max_position_weight, 0, false)} of the portfolio.</b> ` +
+      `<span>No buy or add may take a position above it. Largest position now: ${esc(R.largest_position_ticker || "—")} at ${pct(R.largest_position, 1, false)}.` +
+      (R.drift_breaches.length ? ` Drifted above the limit: ${R.drift_breaches.map((b) => `${esc(b.ticker)} ${pct(b.weight, 1, false)}`).join(", ")}.` : "") + `</span>`],
+    [status(!shortBreaches.length),
+      `<b>Shorts are force-covered at a ${pct(R.short_stop_loss, 0, false)} loss.</b> ` +
+      `<span>${openShorts.length ? `Open shorts: ${openShorts.map((s) => `${esc(s.ticker)} ${pct(s.current)}`).join(", ")}.` : "No open shorts."}` +
+      (shortBreaches.length ? ` Stop hit: ${shortBreaches.map((s) => `${esc(s.ticker)} on ${fmtDate(s.breach_date)}`).join(", ")}.` : "") + `</span>`],
+    [`<span class="status ok">Discretionary</span>`,
+      `<b>Winners are trimmed only by decision, never automatically.</b> <span>Positions are left to drift between trades; every trim in the log is a recorded choice.</span>`],
+  ];
+  $("#rules").innerHTML = rows.map(([s, r]) => `<li>${s}<div class="rule">${r}</div></li>`).join("");
+  const pre = R.shorts.filter((s) => s.pre_rule_breach);
+  $("#rules-note").textContent = `Rules adopted ${fmtDate(R.effective)} and checked daily from then on.` +
+    (pre.length ? ` Before that, ${pre.map((s) => `${s.ticker} (worst ${pct(s.worst, 0)} on ${fmtDate(s.worst_date)})`).join(", ")} went past the stop-loss level; they are shown for reference, not counted as breaches.` : "");
+}
+
 // ---------------------------------------------------------------- detail dialog
 const ACTION_SYMBOL = { OPEN: "triangle-up", ADD: "triangle-up", TRIM: "triangle-down", CLOSE: "square", HOLD: "circle", AVOID: "x", NOTE: "diamond" };
 
@@ -315,7 +339,7 @@ async function main() {
     $("main").innerHTML = '<div class="card">Could not load data.json. Run <code>python -m portfolio.build</code> and serve the <code>site/</code> folder.</div>';
     return;
   }
-  header(); kpis(); monthly(); openBook(); closedTrades(); avoidTable(); catalysts(); renderCharts();
+  header(); kpis(); monthly(); openBook(); closedTrades(); avoidTable(); catalysts(); riskRules(); renderCharts();
 
   document.querySelectorAll("#performance .seg button").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("#performance .seg button").forEach((x) => x.classList.toggle("on", x === b));

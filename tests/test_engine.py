@@ -152,6 +152,18 @@ def test_regression_recovers_beta_and_alpha():
     assert r["alpha"] == pytest.approx(0.0004, abs=0.0001)
 
 
+def test_running_return_tracks_short_loss_for_stop_rule():
+    # Short at 100; stock goes to 150 then 230: the short is down 50%, then 130% (past a 120% stop).
+    m = make_market({"XYZ": [100.0, 150.0, 230.0], "SPY": [100.0] * 3})
+    tr = trades_df([[DATES[0], "XYZ", "OPEN", "SHORT", 100.0, 10, ""]])
+    sim = engine.simulate(tr, m)
+    pos, _ = engine.lifecycles(tr)
+    rr = engine.running_return(pos[0], m, sim)
+    assert list(rr.round(6)) == [0.0, -0.5, -1.3]
+    t = engine.trade_metrics(pos[0], m, m.adj, sim, 1.0, DATES[2])
+    assert t["ret"] == pytest.approx(rr.iloc[-1])
+
+
 def test_cumulative_attribution_adds_up_and_folds_small_groups():
     idx = pd.bdate_range("2026-01-05", periods=3)
     contrib = pd.DataFrame({"A": [0.01, 0.02, 0.0], "B": [0.0, -0.01, 0.005], "C": [0.001, 0.0, 0.0],
@@ -190,7 +202,7 @@ def _csv(text):
     ("2026-01-05,XYZ,OPEN,LONG,10,5,\n2026-01-06,XYZ,OPEN,LONG,10,5,", "already open"),
     ("2026-01-05,XYZ,OPEN,LONG,10,,", "needs the target weight"),
     ("2026-01-05,XYZ,OPEN,LONG,10,5,\n2026-01-06,XYZ,TRIM,,10,0,", "use CLOSE"),
-    ("2026-01-05,XYZ,OPEN,LONG,10,150,", "over 100%"),
+    ("2026-01-05,XYZ,OPEN,LONG,10,31,", "above the 30% max"),
     ("2026-01-05,XYZ,BUY,LONG,10,5,", "action must be"),
 ])
 def test_validation_rejects(body, msg):

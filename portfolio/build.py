@@ -14,7 +14,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from . import analytics, config, engine
+from . import analytics, config, engine, links
 from .io import ValidationError, load_inputs
 from .market import load_market
 
@@ -121,6 +121,41 @@ def build(use_cache: bool = True) -> dict:
 
     long_exp, short_exp = float(w_now[w_now > 0].sum()), float(w_now[w_now < 0].sum())
 
+    # ---- risk rules (flag breaches; never trade automatically)
+    effective = pd.Timestamp(config.RISK_RULES_EFFECTIVE)
+    max_w = float(w_now.abs().max()) if len(w_now) else 0.0
+    max_w_ticker = str(w_now.abs().idxmax()) if len(w_now) else None
+    drift_breaches = [dict(ticker=t, weight=float(abs(w))) for t, w in w_now.items()
+                      if abs(w) * 100 > config.MAX_POSITION_WEIGHT]
+    for b_ in drift_breaches:
+        warnings.append(f"RISK RULE: {b_['ticker']} has drifted to {b_['weight']:.1%} of the portfolio, above the "
+                        f"{config.MAX_POSITION_WEIGHT:g}% max. Trim it (trims are discretionary, so nothing was changed).")
+    stop = -config.SHORT_STOP_LOSS
+    short_rows = []
+    for p in positions:
+        if p["direction"] != "SHORT":
+            continue
+        rr = engine.running_return(p, mkt, sim)
+        if rr.empty:
+            continue
+        worst_d = rr.idxmin()
+        after = rr[rr.index >= effective]
+        breach = after[after <= stop]
+        row = dict(ticker=p["ticker"], open=p["close_date"] is None, worst=float(rr.min()), worst_date=worst_d,
+                   current=float(rr.iloc[-1]) if p["close_date"] is None else None,
+                   breach_date=breach.index[0] if len(breach) else None,
+                   pre_rule_breach=bool((rr[rr.index < effective] <= stop).any()))
+        short_rows.append(row)
+        if row["breach_date"] is not None:
+            warnings.append(f"RISK RULE: {p['ticker']} short hit the {config.SHORT_STOP_LOSS:.0%} stop-loss on "
+                            f"{row['breach_date']:%Y-%m-%d} ({float(breach.iloc[0]):.0%}). Record the cover as a CLOSE.")
+    risk = dict(
+        max_position_weight=config.MAX_POSITION_WEIGHT / 100, short_stop_loss=config.SHORT_STOP_LOSS,
+        effective=effective, largest_position=max_w, largest_position_ticker=max_w_ticker,
+        drift_breaches=drift_breaches, shorts=short_rows,
+        open_short_worst=min((r["current"] for r in short_rows if r["open"]), default=None),
+    )
+
     # ---- statistics
     stats = analytics.portfolio_stats(sim.nav, bench, mkt.rf_daily)
     stats.update(analytics.hit_rates(trade_rows))
@@ -185,6 +220,8 @@ def build(use_cache: bool = True) -> dict:
                                note=a["note"]))
 
     # ---- per-ticker detail (chart + timeline)
+    found, link_warn = links.discover(sorted(set(trades["ticker"])))
+    warnings += link_warn
     details = {}
     for t in sorted(set(trades["ticker"])):
         ev = trades[trades["ticker"] == t]
@@ -202,7 +239,8 @@ def build(use_cache: bool = True) -> dict:
         thesis_md = config.THESES_DIR / f"{t}.md"
         details[t] = dict(
             name=meta(t, "name"), sector=meta(t, "sector", "Other"),
-            model_url=meta(t, "model_url"), thesis_url=meta(t, "thesis_url"),
+            model_url=meta(t, "model_url") or found[t].get("model_url", ""),
+            thesis_url=meta(t, "thesis_url") or found[t].get("thesis_url", ""),
             thesis_md=thesis_md.read_text(encoding="utf-8") if thesis_md.exists() else "",
             dates=list(px.index), prices=list(px.values), events=events,
             interpolated=[[a, b] for a, b in interpolated.get(t, [])],
@@ -228,7 +266,7 @@ def build(use_cache: bool = True) -> dict:
         series=series, monthly=monthly_rows, attribution=attribution,
         open_positions=sorted([strip(t) for t in trade_rows if t["status"] == "OPEN"], key=lambda r: -abs(r["weight_now"])),
         closed_trades=sorted([strip(t) for t in trade_rows if t["status"] == "CLOSED"], key=lambda r: r["close_date"], reverse=True),
-        avoids=avoid_rows, sectors=sector_rows, catalysts=cat_rows, details=details,
+        avoids=avoid_rows, sectors=sector_rows, risk=risk, catalysts=cat_rows, details=details,
         warnings=warnings,
     )
     return _clean(out)

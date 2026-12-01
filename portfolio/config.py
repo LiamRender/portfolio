@@ -17,6 +17,17 @@ BENCHMARK = "SPY"
 # Starting value of the hypothetical model portfolio, in dollars.
 START_NAV = 1000.0
 
+# Risk rules (shown on the site; breaches are flagged, nothing is traded automatically).
+MAX_POSITION_WEIGHT = 30.0         # % of portfolio; a recorded weight above this fails validation
+SHORT_STOP_LOSS = 1.20             # a short is force-covered once it has lost 120%
+RISK_RULES_EFFECTIVE = "2026-12-01"  # rules adopted on this date; earlier history is shown for reference only
+
+# Model / thesis files are linked automatically when they exist in these public repos.
+# (repo, filename pattern); set the repo to "" to turn discovery off.
+MODELS_REPO = ("LiamRender/models", "{ticker}.xlsx")
+THESES_REPO = ("LiamRender/theses", "{ticker}thesis.pdf")
+LINKS_BRANCH = "main"
+
 # Beta estimation: weekly returns over this many weeks, ending at the date the beta is "as of".
 BETA_WEEKS = 104
 BETA_MIN_WEEKS = 52
