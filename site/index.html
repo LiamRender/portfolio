@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Track Record</title>
+<meta name="description" content="Long/short equity track record: positions, theses, alpha and beta, updated daily.">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="viz-root">
+<header class="top">
+  <div>
+    <h1 id="name">Portfolio Track Record</h1>
+    <p class="sub" id="headline"></p>
+    <p class="links" id="links"></p>
+  </div>
+  <div class="asof">
+    <div id="asof"></div>
+    <button id="theme" type="button" aria-label="Toggle dark mode">◐</button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#performance">Performance</a><a href="#positions">Open book</a><a href="#closed">Closed trades</a>
+  <a href="#avoids">Avoid calls</a><a href="#risk">Risk &amp; attribution</a><a href="#method">Methodology</a>
+</nav>
+
+<main>
+<section id="kpis" class="kpis" aria-label="Key statistics"></section>
+
+<section id="performance" class="card">
+  <div class="card-head">
+    <h2>Growth of a hypothetical <span class="start-nav">$1,000</span> vs <span class="bench-name">SPY</span></h2>
+    <div class="seg" role="group" aria-label="Chart view">
+      <button data-view="growth" class="on" type="button">Cumulative</button>
+      <button data-view="drawdown" type="button">Drawdown</button>
+    </div>
+  </div>
+  <div id="chart-main" class="chart"></div>
+  <details><summary>Monthly returns table</summary><div id="monthly"></div></details>
+</section>
+
+<section id="positions" class="card">
+  <div class="card-head"><h2>Open book</h2><p class="hint" id="book-summary"></p></div>
+  <div class="table-wrap"><table id="t-open" class="data"></table></div>
+</section>
+
+<section id="closed" class="card">
+  <div class="card-head"><h2>Closed trades</h2><p class="hint" id="closed-summary"></p></div>
+  <div class="table-wrap"><table id="t-closed" class="data"></table></div>
+</section>
+
+<section id="avoids" class="card">
+  <div class="card-head"><h2>Avoid calls</h2><p class="hint">Stocks I researched and recommended staying out of, no position taken.</p></div>
+  <div class="table-wrap"><table id="t-avoid" class="data"></table></div>
+</section>
+
+<section id="catalysts-card" class="card" hidden>
+  <div class="card-head"><h2>Upcoming catalysts</h2></div>
+  <div class="table-wrap"><table id="t-cat" class="data"></table></div>
+</section>
+
+<section id="risk" class="grid2">
+  <div class="card"><h2>Contribution to return by position</h2><div id="chart-contrib" class="chart tall"></div></div>
+  <div class="card">
+    <h2>Exposure over time</h2><div id="chart-exposure" class="chart short"></div>
+    <h2 class="mt">Rolling <span id="rb-days"></span>-day beta</h2><div id="chart-beta" class="chart short"></div>
+  </div>
+  <div class="card"><h2>Current sector exposure</h2><div id="chart-sector" class="chart short"></div></div>
+  <div class="card"><h2>Risk statistics</h2><table id="t-risk" class="data compact"></table></div>
+</section>
+
+<section id="method" class="card prose">
+  <h2>Methodology</h2>
+  <ul>
+    <li><b>Model portfolio.</b> A hypothetical <span class="start-nav">$1,000</span>, starting in cash. Every trade sets the
+      position to an explicit % of portfolio value at the price I recorded that day; whatever is not invested is held as
+      cash. Between trades, share counts are fixed, so weights drift with prices, and an add or trim buys or sells
+      whatever it takes to move the drifted weight to the new target. Positions opened before December 2026 are restated
+      at an equal 10% each, with each add doubling the position. Cash and short proceeds earn the T-bill rate
+      (<span id="rf-src"></span>); on the few days longs exceeded portfolio value plus short proceeds, the shortfall is
+      charged the same rate.</li>
+    <li><b>Returns</b> use dividend- and split-adjusted prices. A short's return is the negative of the stock's return.
+      Trades with adds or trims use the dollars actually invested and share-weighted cost (entry prices are never
+      simply averaged); a trim sells its fraction of the shares held.
+      Annualized returns are only shown for holds of at least <span id="min-ann"></span> days.</li>
+    <li><b>Trade alpha (CAPM).</b> Actual return minus the return of a CAPM-fair asset with the same beta over the same dates and
+      sizing (same dollars in, same fraction of units out on the same days): daily <i>r<sub>f</sub> + β(r<sub>m</sub> − r<sub>f</sub>)</i>, compounded. For shorts the sign flips, so a short
+      that simply falls with the market earns no alpha, and one held through a rising market is credited for it.</li>
+    <li><b>Beta.</b> Per stock: OLS on <span id="beta-wk"></span> weekly returns vs <span class="bench-name">SPY</span>, estimated as of the entry date (no look-ahead).
+      Portfolio: <i>realized</i> beta is the regression of daily portfolio excess returns on <span class="bench-name">SPY</span>'s;
+      <i>current</i> beta is the weight-sum of today's position betas. Jensen's alpha is the annualized intercept of that regression.</li>
+    <li><b>Data.</b> Prices: Yahoo Finance. Rebuilt every weekday after the close by GitHub Actions from a plain-text trade log.
+      Every trade, thesis and note is timestamped in the repository's git history.</li>
+  </ul>
+  <details id="data-notes"><summary>Data notes</summary><ul id="warnings"></ul></details>
+  <p class="foot">Educational track record of a paper portfolio. Not investment advice. Generated <span id="generated"></span>.</p>
+</section>
+</main>
+</div>
+
+<dialog id="detail" aria-labelledby="d-title">
+  <div class="d-head">
+    <div><h2 id="d-title"></h2><p class="sub" id="d-sub"></p></div>
+    <button type="button" class="close" aria-label="Close">✕</button>
+  </div>
+  <div id="d-stats" class="d-stats"></div>
+  <div id="d-chart" class="chart"></div>
+  <div id="d-links" class="links"></div>
+  <div id="d-thesis" class="prose"></div>
+  <h3>Timeline</h3>
+  <ol id="d-timeline" class="timeline"></ol>
+</dialog>
+</body>
+</html>

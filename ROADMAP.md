@@ -1,0 +1,73 @@
+# Roadmap
+
+Status: ✅ done · 🔜 next · ⬜ later
+
+## Phase 0: Setup ✅
+
+- ✅ Python 3.12 installed (per-user), dependencies in `requirements.txt`
+- ✅ Repo layout: `data/`, `portfolio/`, `site/`, `tests/`, `scripts/`, `theses/`
+- ✅ `git init`, `.gitignore`
+- 🔜 Create the GitHub repo and push (`gh repo create <name> --public --source . --push`)
+- 🔜 Settings → Pages → Source: **GitHub Actions**
+
+## Phase 1: Data migration ✅
+
+- ✅ `scripts/migrate_xlsx.py` converts `ratings.xlsx` into `data/trades.csv` + `data/tickers.csv`
+- ✅ Fixed the legacy sheet's problems; all judgment calls are listed in `data/legacy/MIGRATION.md`
+- ✅ Validation (`portfolio/io.py`) checks the lifecycle, numbers, dates and weights; recorded prices are
+  checked against market closes
+- 🔜 **Review the migration judgment calls** (MIGRATION.md → "Please confirm"). The conviction and sizing
+  items are superseded by Phase 1b.
+
+## Phase 1b: Explicit weights + tracked cash ✅ (2026-12-01)
+- ✅ Conviction sizing removed (column, config, validation, site). `weight` is required on OPEN/ADD/TRIM.
+- ✅ Hypothetical $1,000 starting portfolio; cash shown as a holding (open book, exposure chart, KPI tile).
+- ✅ ADD/TRIM move the *drifted* weight to the target; trade returns use the dollars and shares actually traded.
+  The build warns if an ADD actually sells or a TRIM actually buys.
+- ✅ History restated: every OPEN 10%, each ADD doubles the position (OKLO, NRG, INSM → 20%).
+- ✅ Rebalance on 2026-12-01 at intraday prices (~9:40am ET): DNTH 4, VIR 10, NRG 10, IDYA 7, PRAX 7, MANH 10,
+  QURE 5 (ADD), ABVX 5, OXY 10 (ADD, since it had drifted down to 6.3%). CELC, IONS and COGT were already ≈10%.
+  Cash ≈ 1.9%.
+- ✅ Leverage decision: the equal-weighted history keeps its 10% sizes. Cash dips slightly negative (as low as −1.5%)
+  in Nov 2026. That shortfall is treated as financed at the T-bill rate and flagged in the data notes.
+- ✅ Tests (23 passing) and Methodology section updated.
+
+## Phase 2: Calculation engine ✅
+
+- ✅ Price/split/dividend data + T-bill rate (`portfolio/market.py`), with a 12h local cache
+- ✅ Daily model-portfolio simulation with drift, short proceeds, cash interest, execution slippage
+- ✅ Per-trade return, annualized return, CAPM alpha (sign-correct for shorts), ex-ante beta, contribution
+- ✅ Portfolio: total/annualized return, vol, Sharpe, Sortino, max drawdown, realized and current beta,
+  Jensen's alpha + t-stat, R², tracking error, information ratio, up/down capture, hit rates, monthly returns
+- ✅ Gap handling: interpolation from recorded prices when Yahoo lacks history (CRNX), same-day marks
+- ✅ 18 unit tests
+
+## Phase 3: Static site ✅
+
+- ✅ KPI tiles, growth-of-100 vs SPY and drawdown chart, monthly table
+- ✅ Open book, closed trades and avoid calls (sortable tables) with a detail view per ticker: price chart with
+  trade markers, timeline of every note, thesis markdown, model link
+- ✅ Contribution by position, long/short exposure, rolling beta, sector exposure, risk table, methodology
+- ✅ Light and dark mode, mobile layout
+
+## Phase 4: Automation ✅ (activates once pushed)
+
+- ✅ `.github/workflows/build.yml`: tests → build → deploy to Pages on push, weekdays 22:30 UTC, manual run
+- ⬜ Optional: open a GitHub issue automatically when the build has data warnings
+
+## Phase 5: Recruiter polish 🔜
+
+- 🔜 Fill in `data/profile.json` (name, headline, LinkedIn, resume link)
+- 🔜 Add `model_url` / `thesis_url` for each name in `tickers.csv` (the legacy Model/Thesis columns were just "X")
+- 🔜 Write `theses/TICKER.md` for the 3–5 best calls (OKLO, AVXL, ATYR, CRNX, MANH) and the biggest miss
+  (QURE, PYPL): thesis, variant view vs consensus, valuation, catalysts, risks, what happened, lessons
+- 🔜 Fill `data/catalysts.csv` for open biotech names (PDUFA dates, readouts), since that is the edge the book claims
+- 🔜 Write a "Process" section: idea sourcing, how position size is chosen, when to add/trim/stop out, short rules
+- ⬜ Attribution by sector and by long vs short over time
+- ⬜ Risk guardrails shown on the site (max position size, max gross, stop-review triggers) and breaches flagged
+- ⬜ Custom domain
+
+## Open questions
+
+- ~~Should conviction sizing stay, or should each trade get an explicit weight?~~ Decided: explicit weights (Phase 1b).
+- Is the 3-month T-bill the right rf for you? (It is the standard choice; the legacy sheet used the 10-year.)

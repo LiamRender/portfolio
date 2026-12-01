@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+site/data.json
+~$*.xlsx
+.venv/
+.DS_Store

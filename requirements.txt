@@ -1,0 +1,4 @@
+pandas>=2.2
+numpy>=1.26
+openpyxl>=3.1   # only for scripts/migrate_xlsx.py
+pytest>=8

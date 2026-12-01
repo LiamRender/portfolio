@@ -1,0 +1,322 @@
+"""Model-portfolio simulation and per-trade lifecycle math.
+
+Portfolio model
+---------------
+* Starts at START_NAV dollars, all cash. Cash (including short-sale proceeds) earns the T-bill
+  rate; if longs ever exceed NAV plus short proceeds, the negative cash is a margin loan that
+  costs the same rate (and the build warns).
+* Each OPEN/ADD/TRIM/CLOSE sets the position to `weight`% of NAV (negative for shorts),
+  executed at the recorded price. Between events, share counts are fixed, so weights drift
+  with prices like a real book (no hidden daily rebalancing). An ADD/TRIM therefore buys or
+  sells whatever it takes to get from the *drifted* weight to the target.
+* All return math uses dividend- and split-adjusted prices; recorded prices are converted to
+  that basis on their trade date (see Market.to_adjusted).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+import pandas as pd
+
+from . import config
+from .io import TRADE_ACTIONS
+from .market import Market
+
+
+# --------------------------------------------------------------------------- market prep
+
+def prepare_market(mkt: Market, trades: pd.DataFrame, manual: pd.DataFrame | None = None):
+    """Return (market ready for simulation, warnings, {ticker: [(start, end) interpolated spans]}).
+
+    1. Events dated after the last available close (e.g. trades entered today before the
+       close) get a calendar day of their own, marked at the recorded price; other names and
+       the benchmark are carried flat.
+    2. Days inside a holding period with no market price (e.g. history Yahoo no longer serves
+       for an acquired company) are filled by log-linear interpolation between known prices:
+       recorded trade prices, data/manual_prices.csv rows, and the first real market close.
+    """
+    adj, close, splits, rf = mkt.adj.copy(), mkt.close.copy(), mkt.splits.copy(), mkt.rf_daily.copy()
+    warnings: list[str] = []
+    interpolated: dict[str, list[tuple[pd.Timestamp, pd.Timestamp]]] = {}
+
+    last = adj.index[-1]
+    late = trades[(trades["date"] > last)]
+    if len(late):
+        extra = pd.DatetimeIndex(sorted(set(late["date"])))
+        idx = adj.index.append(extra)
+        adj, close, rf = adj.reindex(idx).ffill(), close.reindex(idx).ffill(), rf.reindex(idx).ffill()
+        splits = splits.reindex(idx, fill_value=0.0)
+        for r in late[late["price"].notna()].itertuples():
+            ratio = mkt.adj.at[last, r.ticker] / mkt.raw_close(r.ticker, last)
+            for d in idx[idx >= r.date]:
+                close.at[d, r.ticker] = r.price
+                adj.at[d, r.ticker] = r.price * ratio
+        warnings.append(
+            f"No market close yet for {', '.join(f'{d:%Y-%m-%d}' for d in extra)}: "
+            f"{', '.join(sorted(set(late[late['price'].notna()]['ticker'])))} marked at recorded prices, "
+            f"everything else carried flat until the next close.")
+
+    # Interpolate gaps inside holding periods.
+    for ticker, g in trades.groupby("ticker"):
+        held = g[g["action"].isin(TRADE_ACTIONS | {"HOLD"})]
+        if held.empty:
+            continue
+        first = held["date"].min()
+        closed = g[g["action"].isin(TRADE_ACTIONS)].iloc[-1]["action"] == "CLOSE"
+        end = held["date"].max() if closed else adj.index[-1]
+        span = adj.index[(adj.index >= first) & (adj.index <= max(end, first))]
+        if not len(span):
+            continue
+        # Include the first trading day on/after the first event (weekend entries).
+        missing = span[adj.loc[span, ticker].isna()]
+        if not len(missing):
+            continue
+        pts = {r.date: r.price for r in held.itertuples() if pd.notna(r.price)}
+        if manual is not None and len(manual):
+            for r in manual[manual["ticker"] == ticker].itertuples():
+                pts[r.date] = r.close
+        valid = close[ticker].dropna()
+        if len(valid):
+            pts[valid.index[0]] = valid.iloc[0]
+        pts = pd.Series(pts).sort_index()
+        if len(pts) < 2:
+            raise ValueError(f"{ticker}: no market prices for {missing[0]:%Y-%m-%d}..{missing[-1]:%Y-%m-%d} "
+                             f"and too few recorded prices to fill the gap. Add rows to data/manual_prices.csv.")
+        x = pts.index.map(pd.Timestamp.toordinal).values.astype(float)
+        fill = np.exp(np.interp(missing.map(pd.Timestamp.toordinal).values.astype(float), x, np.log(pts.values)))
+        close.loc[missing, ticker] = fill
+        adj.loc[missing, ticker] = fill
+        interpolated[ticker] = [(missing[0], missing[-1])]
+        warnings.append(f"{ticker}: no market prices {missing[0]:%Y-%m-%d} to {missing[-1]:%Y-%m-%d}; "
+                        f"interpolated between {len(pts)} known prices (returns are approximate, beta from override).")
+
+    return replace(mkt, adj=adj, close=close, splits=splits, rf_daily=rf), warnings, interpolated
+
+
+# --------------------------------------------------------------------------- simulation
+
+@dataclass
+class SimResult:
+    nav: pd.Series               # portfolio value, starts at START_NAV
+    cash: pd.Series
+    weights: pd.DataFrame        # signed position weights (fraction of NAV), end of day
+    contrib: pd.DataFrame        # daily P&L contribution per ticker, fraction of prior NAV
+    interest_contrib: pd.Series  # daily contribution from cash interest
+    exec_prices: dict = field(default_factory=dict)  # trades row index -> adjusted exec price
+    # trades row index -> (abs units before, abs units after, adjusted exec price)
+    fills: dict = field(default_factory=dict)
+    warnings: list = field(default_factory=list)
+
+
+def target_weight(row) -> float:
+    return 0.0 if row.action == "CLOSE" else float(row.weight)
+
+
+def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_NAV) -> SimResult:
+    tr = trades[trades["action"].isin(TRADE_ACTIONS)].copy()
+    tr["eff"] = tr["date"].map(mkt.trading_day_on_or_after)
+    if tr["eff"].isna().any():
+        raise ValueError(f"Trades after the last price date: {tr[tr['eff'].isna()][['ticker', 'date']].values}")
+    tickers = sorted(tr["ticker"].unique())
+    dates = mkt.dates[mkt.dates >= tr["eff"].min()]
+    px = mkt.adj.loc[dates, tickers]
+    rf = mkt.rf_daily.reindex(dates).fillna(0.0)
+    by_day = {d: g for d, g in tr.groupby("eff", sort=False)}
+
+    shares = pd.Series(0.0, index=tickers)
+    sign: dict[str, int] = {}
+    cash, prev_nav, prev_p = start_nav, start_nav, None
+    navs, cashes, weights, contribs, interest = [], [], [], [], []
+    exec_prices, fills, warnings = {}, {}, []
+    worst_cash = (0.0, None)
+
+    for i, d in enumerate(dates):
+        p = px.loc[d]
+        held = shares[shares != 0].index
+        if p[held].isna().any():
+            raise ValueError(f"{d:%Y-%m-%d}: missing price for held {list(p[held][p[held].isna()].index)}")
+        p0 = p.fillna(0.0)
+        int_today = cash * rf.iloc[i - 1] if i else 0.0
+        cash += int_today
+        pnl = shares * (p0 - prev_p) if prev_p is not None else pd.Series(0.0, index=tickers)
+
+        if d in by_day:
+            nav_pre = cash + float((shares * p0).sum())
+            for r in by_day[d].itertuples():
+                t = r.ticker
+                if r.action == "OPEN":
+                    sign[t] = 1 if r.direction == "LONG" else -1
+                ex = mkt.to_adjusted(t, d, r.price) if pd.notna(r.price) else float(p[t])
+                exec_prices[r.Index] = ex
+                tgt = sign[t] * target_weight(r) / 100.0 * nav_pre / ex
+                before = shares[t]
+                delta = tgt - before
+                fills[r.Index] = (abs(before), abs(tgt), ex)
+                drifted = abs(before) * ex / nav_pre
+                if r.action == "ADD" and abs(tgt) < abs(before):
+                    warnings.append(f"{t} ADD {r.date:%Y-%m-%d}: the position had drifted to {drifted:.1%} of NAV, "
+                                    f"so getting to {r.weight:g}% sold shares. Should this row be a TRIM?")
+                if r.action == "TRIM" and abs(tgt) > abs(before):
+                    warnings.append(f"{t} TRIM {r.date:%Y-%m-%d}: the position had drifted to {drifted:.1%} of NAV, "
+                                    f"so getting to {r.weight:g}% bought shares. Should this row be an ADD?")
+                cash -= delta * ex
+                pnl[t] += delta * (p0[t] - ex)  # slippage between recorded price and the close
+                shares[t] = tgt if r.action != "CLOSE" else 0.0
+
+        nav = cash + float((shares * p0).sum())
+        if cash / nav < worst_cash[0]:
+            worst_cash = (cash / nav, d)
+        navs.append(nav)
+        cashes.append(cash)
+        weights.append(shares * p0 / nav)
+        contribs.append(pnl / prev_nav)
+        interest.append(int_today / prev_nav)
+        prev_nav, prev_p = nav, p0
+
+    return SimResult(
+        nav=pd.Series(navs, index=dates), cash=pd.Series(cashes, index=dates),
+        weights=pd.DataFrame(weights, index=dates), contrib=pd.DataFrame(contribs, index=dates),
+        interest_contrib=pd.Series(interest, index=dates), exec_prices=exec_prices, fills=fills,
+        warnings=warnings + ([f"Cash went negative (lowest {worst_cash[0]:.1%} of NAV on {worst_cash[1]:%Y-%m-%d}): "
+                              "longs exceeded NAV plus short proceeds; the shortfall is financed at the T-bill rate."]
+                             if worst_cash[1] is not None else []))
+
+
+# --------------------------------------------------------------------------- beta
+
+def estimate_beta(adj: pd.DataFrame, ticker: str, asof: pd.Timestamp,
+                  bench: str = config.BENCHMARK) -> tuple[float | None, str]:
+    """OLS beta vs the benchmark using data up to `asof` (no look-ahead)."""
+    if ticker not in adj:
+        return None, "no data"
+    s = adj[[ticker, bench]].loc[:asof].dropna()
+    if len(s) < 2:
+        return None, "no data"
+    wk = s.resample("W-FRI").last().pct_change().dropna().iloc[-config.BETA_WEEKS:]
+    if len(wk) >= config.BETA_MIN_WEEKS:
+        return float(wk[ticker].cov(wk[bench]) / wk[bench].var()), f"{len(wk)}w weekly"
+    dy = s.pct_change().dropna().iloc[-252:]
+    if len(dy) >= config.BETA_MIN_DAYS:
+        return float(dy[ticker].cov(dy[bench]) / dy[bench].var()), f"{len(dy)}d daily"
+    return None, "insufficient history"
+
+
+def resolve_beta(raw_adj: pd.DataFrame, ticker: str, asof: pd.Timestamp, override) -> tuple[float, str]:
+    if override is not None and pd.notna(override):
+        return float(override), "override"
+    b, how = estimate_beta(raw_adj, ticker, asof)
+    if b is None:
+        return 1.0, f"assumed 1.0 ({how})"
+    return b, how
+
+
+# --------------------------------------------------------------------------- lifecycles
+
+def lifecycles(trades: pd.DataFrame) -> tuple[list[dict], list[dict]]:
+    """Group events into positions (OPEN..CLOSE) and AVOID calls."""
+    positions, avoids, current, last_closed = [], [], {}, {}
+    for r in trades.itertuples():
+        ev = dict(idx=r.Index, date=r.date, action=r.action, price=r.price,
+                  weight=r.weight, note=r.note)
+        if r.action == "AVOID":
+            avoids.append(dict(ticker=r.ticker, date=r.date, price=r.price, note=r.note))
+        elif r.action == "OPEN":
+            pos = dict(ticker=r.ticker, direction=r.direction, open_date=r.date, close_date=None, events=[ev])
+            current[r.ticker] = pos
+            positions.append(pos)
+        elif r.ticker in current:
+            pos = current[r.ticker]
+            pos["events"].append(ev)
+            if r.action == "CLOSE":
+                pos["close_date"] = r.date
+                last_closed[r.ticker] = current.pop(r.ticker)
+        elif r.action == "NOTE" and r.ticker in last_closed:
+            last_closed[r.ticker]["events"].append(ev)  # post-mortem after the close
+    return positions, avoids
+
+
+def flows_return(flows: list[tuple[str, float, float]], mark: float | None) -> float:
+    """Long-style return of a series of fills on one position.
+
+    flows: ("BUY", dollars invested, price) or ("SELL", fraction of units held that is sold, price),
+    in time order. Cost is share-weighted (never an average of entry prices). Units still held at
+    the end are marked at `mark`. Return = (sale proceeds + marked value) / dollars invested - 1.
+    """
+    units = cost = proceeds = 0.0
+    for kind, amount, price in flows:
+        if kind == "BUY":
+            units += amount / price
+            cost += amount
+        else:
+            proceeds += units * amount * price
+            units *= 1 - amount
+    if units and mark is not None:
+        proceeds += units * mark
+    return proceeds / cost - 1 if cost else float("nan")
+
+
+def fill_flow(action: str, fill: tuple) -> tuple[str, float] | None:
+    """Turn a simulated fill into ("BUY", dollars) or ("SELL", fraction of units); None if no change."""
+    before, after, ex = fill
+    if after > before:
+        return "BUY", (after - before) * ex
+    if after < before and before > 0:
+        return "SELL", 1.0 if action == "CLOSE" else (before - after) / before
+    return None
+
+
+def capm_index(mkt: Market, beta: float) -> pd.Series:
+    """Price path of a CAPM-fair asset with this beta: daily rf + beta * (rm - rf)."""
+    rm = mkt.adj[config.BENCHMARK].pct_change().fillna(0.0)
+    rf = mkt.rf_daily.reindex(rm.index).fillna(0.0)
+    return (1 + rf + beta * (rm - rf)).cumprod()
+
+
+def trade_metrics(pos: dict, mkt: Market, raw_adj: pd.DataFrame, sim: SimResult,
+                  beta_override, asof: pd.Timestamp) -> dict:
+    t, short = pos["ticker"], pos["direction"] == "SHORT"
+    trades_ev = [e for e in pos["events"] if e["action"] in TRADE_ACTIONS]
+    open_d = mkt.trading_day_on_or_after(pos["open_date"])
+    end_d = mkt.trading_day_on_or_after(pos["close_date"]) if pos["close_date"] is not None else mkt.dates[-1]
+    beta, beta_src = resolve_beta(raw_adj, t, open_d, beta_override)
+
+    capm = capm_index(mkt, beta)
+    spy = mkt.adj[config.BENCHMARK]
+    # The CAPM and SPY comparisons invest the same dollars and sell the same fractions on the same days.
+    flows, flows_capm, flows_spy = [], [], []
+    for e in trades_ev:
+        f = fill_flow(e["action"], sim.fills[e["idx"]]) if e["idx"] in sim.fills else None
+        if f is None:
+            continue
+        d = mkt.trading_day_on_or_after(e["date"])
+        kind, amount = f
+        flows.append((kind, amount, sim.fills[e["idx"]][2]))
+        flows_capm.append((kind, amount, float(capm.at[d])))
+        flows_spy.append((kind, amount, float(spy.at[d])))
+    is_open = pos["close_date"] is None
+    long_ret = flows_return(flows, float(mkt.adj.at[end_d, t]) if is_open else None)
+    capm_ret = flows_return(flows_capm, float(capm.at[end_d]) if is_open else None)
+    spy_ret = flows_return(flows_spy, float(spy.at[end_d]) if is_open else None)
+
+    ret = -long_ret if short else long_ret
+    alpha = -(long_ret - capm_ret) if short else long_ret - capm_ret
+    days = int((end_d - open_d).days)
+    ann = (1 + ret) ** (365 / days) - 1 if days >= config.MIN_DAYS_TO_ANNUALIZE and ret > -1 else None
+
+    lo, hi = open_d, end_d
+    contrib = float(sim.contrib.loc[lo:hi, t].sum()) if t in sim.contrib else 0.0
+    w_now = float(sim.weights[t].iloc[-1]) if (is_open and t in sim.weights) else 0.0
+    entry_raw = next((e["price"] for e in trades_ev if e["action"] == "OPEN"), None)
+    exit_raw = next((e["price"] for e in trades_ev if e["action"] == "CLOSE"), None)
+
+    return dict(
+        ticker=t, direction=pos["direction"], status="OPEN" if is_open else "CLOSED",
+        open_date=open_d, close_date=None if is_open else end_d, days=days,
+        entry_price=entry_raw, exit_price=exit_raw,
+        current_price=float(mkt.close[t].iloc[-1]) if is_open else None,
+        ret=ret, ann_ret=ann, spy_ret=spy_ret, capm_ret=(-capm_ret if short else capm_ret),
+        alpha=alpha, beta=beta, beta_source=beta_src, contribution=contrib,
+        weight_now=w_now, win=bool(ret > 0), alpha_win=bool(alpha > 0),
+        events=pos["events"],
+    )
