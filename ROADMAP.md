@@ -25,10 +25,10 @@ Status: ✅ done · 🔜 next · ⬜ later
 - ✅ ADD/TRIM move the *drifted* weight to the target; trade returns use the dollars and shares actually traded.
   The build warns if an ADD actually sells or a TRIM actually buys.
 - ✅ History restated: every OPEN before November 2026 at 10%, each ADD doubles the position (OKLO → 20%).
-- ✅ November 2026 trades use the sizes set at the time: DNTH 4, IDYA 7, PRAX 7, NRG add back to 10, INSM 10 → 20,
-  CAPR 10, COGT/IONS/CELC 10. INSM closed ahead of the acquisition closing (deal mostly priced in).
-- ✅ Rebalance on 2026-12-01 at intraday prices (~9:40am ET): VIR 10, MANH 10, QURE 5 (ADD), ABVX 10 (ADD, had drifted
-  to 5.6%), OXY 10 (ADD, had drifted down to 6.3%). Same day: SLS short 10% @ 16.74, TWST short 10% @ 115.
+- ✅ November 2026 trades use the sizes set at the time: DNTH 4, IDYA 7, PRAX 7, INSM 10 → 20,
+  CAPR 10, COGT/IONS/CELC 10; VIR doubled to 20 on 11-05 @ 11.24 and trimmed back to 10 on 11-09. NRG has no add (10% at open, then drift). INSM closed ahead of the acquisition closing (deal mostly priced in).
+- ✅ No 2026-12-01 rebalance: existing positions keep their drifted weights. Same day: SLS short 10% @ 16.74, TWST short 10% @ 115.
+- 🔜 Goal: beta-neutral book, overall and by sector, using single-stock positions rather than index hedges (shown on the site).
 - ✅ With the November names at their actual sizes, cash no longer goes negative.
 - ✅ Tests (23 passing) and Methodology section updated.
 

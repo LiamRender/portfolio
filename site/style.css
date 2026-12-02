@@ -66,6 +66,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 .rules .status { font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .rules .status.ok { color: var(--text-secondary); }
 .rules .status.breach { color: var(--neg); }
+.rules .status.goal { color: var(--series-1); }
 .rules .rule b { font-weight: 600; }
 .rules .rule span { color: var(--text-secondary); }
 @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }

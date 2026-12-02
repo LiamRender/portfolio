@@ -35,6 +35,9 @@
 2026-08-27,CVNA,CLOSE,,75,0,"Closed: the original short was based only on valuation, with no catalyst to force the stock down."
 2026-04-25,VIR,OPEN,LONG,10.37,10,Undervalued pipeline and platforms.
 2026-08-27,VIR,HOLD,,11.26,,Q4'26 / Q1'27 data readouts. Good Phase 2 data; Phase 3 success likely vs ~55% implied by the market.
+2026-11-05,VIR,ADD,,11.24,20,"Doubled the position: cheap into the data readout, with limited downside and good upside potential."
+2026-11-09,VIR,TRIM,,13.65,10,Trimmed back to normal 10% sizing.
+2026-11-13,VIR,NOTE,,,,"Unexpected equity raise of over $1B, priced substantially below the market price. A slightly negative signal on management's capital allocation, but with this much cash a further raise is very unlikely. In my view dilution alone justifies only a ~9% decline, so the stock looks very cheap, though I am hesitant to add."
 2026-08-27,NRG,OPEN,LONG,114,10,"Large power demand, a likely loose regulatory backdrop and good growth at a cheap price."
 2026-11-09,COGT,OPEN,LONG,33.5,10,
 2026-11-09,DNTH,OPEN,LONG,90,4,
@@ -42,16 +45,10 @@
 2026-11-19,INSM,ADD,,144.6,20,Buyout rumors.
 2026-11-24,INSM,CLOSE,,170,0,Sold ahead of the acquisition closing: the deal was mostly priced in.
 2026-11-09,IDYA,OPEN,LONG,32.4,7,
-2026-11-09,NRG,ADD,,97.4,10,Added on the pullback back to a 10% position.
 2026-11-09,PRAX,OPEN,LONG,333,7,
 2026-11-11,CAPR,OPEN,SHORT,11.22,10,
 2026-11-23,CAPR,CLOSE,,1.8,0,
 2026-11-30,IONS,OPEN,LONG,29,10,
 2026-11-30,CELC,OPEN,LONG,70.3,10,
-2026-12-01,VIR,ADD,,10.17,10,Rebalanced to explicit position weights.
-2026-12-01,MANH,TRIM,,247.87,10,Position grew well above target; trimmed back to 10% as part of the rebalance to explicit weights.
-2026-12-01,QURE,ADD,,21.82,5,Rebalanced to explicit position weights.
-2026-12-01,ABVX,ADD,,84.57,10,Rebalanced to explicit position weights.
-2026-12-01,OXY,ADD,,56.36,10,Rebalanced to explicit position weights.
 2026-12-01,SLS,OPEN,SHORT,16.74,10,
 2026-12-01,TWST,OPEN,SHORT,115,10,

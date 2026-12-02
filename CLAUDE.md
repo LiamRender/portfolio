@@ -36,7 +36,8 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
   (2027-01-29) or a guided window (2027-02, 2027-Q1, 2027-H2, 2027); `type` is FDA | DATA | REGULATORY | EARNINGS |
   OTHER. Rows for names not held are hidden (with a warning); a row drops off a week after its window ends.
   When a catalyst happens, delete the row (record the outcome as a NOTE in trades.csv if it matters to the thesis).
-- `data/profile.json`: name, headline, links shown in the site header.
+- `data/profile.json`: name, headline, goal, links shown in the site header (the goal also appears in the risk card with
+  current overall and per-sector beta).
 - `theses/TICKER.md` (optional): long-form write-up rendered in the position's detail view.
 - `data/manual_prices.csv` (optional): `date,ticker,close`, used to fill gaps in market data.
 - `data/legacy/` is the original `ratings.xlsx` plus migration notes. It is read-only history; never edit it.

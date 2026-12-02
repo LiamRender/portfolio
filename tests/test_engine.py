@@ -238,3 +238,10 @@ def test_validation_accepts_excel_style_dates_and_percent_signs():
     """)
     df, warnings = load_trades(src)
     assert list(df["action"]) == ["OPEN", "CLOSE"] and df["weight"].iloc[0] == 5 and not warnings
+
+
+def test_position_beta_sign_follows_side():
+    assert engine.position_beta(1.33, "SHORT") == -1.33
+    assert engine.position_beta(-0.5, "SHORT") == 0.5   # short a negative-beta stock adds market exposure
+    assert engine.position_beta(1.2, "LONG") == 1.2
+    assert engine.position_beta(None, "SHORT") is None

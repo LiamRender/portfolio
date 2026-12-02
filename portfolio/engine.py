@@ -202,6 +202,13 @@ def estimate_beta(adj: pd.DataFrame, ticker: str, asof: pd.Timestamp,
     return None, "insufficient history"
 
 
+def position_beta(stock_beta, direction: str):
+    """Market exposure per dollar of the position: a short carries the negative of the stock's beta."""
+    if stock_beta is None:
+        return None
+    return -stock_beta if direction == "SHORT" else stock_beta
+
+
 def resolve_beta(raw_adj: pd.DataFrame, ticker: str, asof: pd.Timestamp, override) -> tuple[float, str]:
     if override is not None and pd.notna(override):
         return float(override), "override"

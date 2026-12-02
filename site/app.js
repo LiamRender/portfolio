@@ -54,6 +54,7 @@ function header() {
   const p = D.profile || {};
   if (p.name) { $("#name").textContent = p.name; document.title = `${p.name} · Portfolio`; }
   $("#headline").textContent = p.headline || "";
+  $("#goal").textContent = p.goal || "";
   const links = Object.entries(p.links || {}).filter(([, v]) => v);
   const LABEL = { linkedin: "LinkedIn", github: "GitHub", resume: "Résumé" };
   $("#links").innerHTML = links.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(LABEL[k] || k[0].toUpperCase() + k.slice(1))}</a>`).join("");
@@ -154,7 +155,7 @@ function openBook() {
     { key: "current_price", label: "Last", num: true, fmt: (r) => money(r.current_price) },
     { key: "ret", label: "Return", num: true, fmt: (r) => pct(r.ret), cls: (r) => cls(r.ret) },
     { key: "alpha", label: "Alpha", num: true, fmt: (r) => pct(r.alpha), cls: (r) => cls(r.alpha) },
-    { key: "beta_now", label: "Beta", num: true, fmt: (r) => num(r.beta_now) },
+    { key: "position_beta", label: "Beta", num: true, fmt: (r) => `<span title="Stock beta ${num(r.beta_now)}${r.direction === "SHORT" ? ", negative because the position is short" : ""}">${num(r.position_beta)}</span>` },
     { key: "note", label: "Latest note", fmt: (r) => clip(lastNote(r)), cls: () => "note", sort: (r) => r.ticker },
   ], rows, (r) => detail(r),
   `<tfoot><tr><td><span class="tick">Cash</span><br><span class="flag">earns the T-bill rate</span></td><td></td><td></td><td></td>` +
@@ -299,6 +300,13 @@ function riskRules() {
     [`<span class="status ok">Discretionary</span>`,
       `<b>Winners are trimmed only by decision, never automatically.</b> <span>Positions are left to drift between trades; every trim in the log is a recorded choice.</span>`],
   ];
+  const goal = (D.profile || {}).goal;
+  if (goal) {
+    const secBeta = [...D.sectors].sort((a, b) => Math.abs(b.beta) - Math.abs(a.beta))
+      .map((r) => `${esc(r.sector)} ${r.beta >= 0 ? "+" : ""}${num(r.beta)}`).join(", ");
+    rows.push([`<span class="status goal">Goal</span>`,
+      `<b>${esc(goal)}</b> <span>Current beta ${num(D.stats.exante_beta)}; beta by sector: ${secBeta}.</span>`]);
+  }
   $("#rules").innerHTML = rows.map(([s, r]) => `<li>${s}<div class="rule">${r}</div></li>`).join("");
   const pre = R.shorts.filter((s) => s.pre_rule_breach);
   $("#rules-note").textContent = `Rules adopted ${fmtDate(R.effective)} and checked daily from then on.` +
@@ -316,7 +324,7 @@ function detail(row) {
   $("#d-sub").textContent = [d.sector, trade ? `${trade.direction} · ${trade.status.toLowerCase()}` : "Avoid call"].filter(Boolean).join(" · ");
   $("#d-stats").innerHTML = trade ? [
     ["Return", pct(trade.ret)], ["Alpha", pct(trade.alpha)], [`${D.settings.benchmark} same period`, pct(trade.spy_ret)],
-    ["Beta", `${num(trade.beta)} <span class="flag">${esc(trade.beta_source)}</span>`], ["Days held", trade.days],
+    ["Beta", `${num(trade.direction === "SHORT" ? -trade.beta : trade.beta)} <span class="flag">${trade.direction === "SHORT" ? `short; stock beta ${num(trade.beta)}, ` : ""}${esc(trade.beta_source)} at entry</span>`], ["Days held", trade.days],
     ["Annualized", pct(trade.ann_ret, 0)], ["Contribution", pct(trade.contribution)],
   ].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("") : "";
   const links = [[d.model_url, "Model"], [d.thesis_url, "Full write-up"]].filter(([u]) => u);

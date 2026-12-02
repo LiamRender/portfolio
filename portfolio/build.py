@@ -109,13 +109,15 @@ def build(use_cache: bool = True) -> dict:
     for tr in trade_rows:
         if tr["status"] == "OPEN":
             tr["beta_now"], tr["beta_now_source"] = cur_beta.get(tr["ticker"], (None, ""))
+            tr["position_beta"] = engine.position_beta(tr["beta_now"], tr["direction"])
             tr["beta_contribution"] = tr["weight_now"] * (tr["beta_now"] or 0)
             tr["value_now"] = tr["weight_now"] * float(sim.nav.iloc[-1])
 
     sectors = {}
     for t, w in w_now.items():
-        s = sectors.setdefault(meta(t, "sector", "Other"), dict(long=0.0, short=0.0))
+        s = sectors.setdefault(meta(t, "sector", "Other"), dict(long=0.0, short=0.0, beta=0.0))
         s["long" if w > 0 else "short"] += float(w)
+        s["beta"] += float(w) * cur_beta[t][0]  # signed beta contribution to the portfolio
     sector_rows = sorted(({"sector": k, **v, "net": v["long"] + v["short"], "gross": v["long"] - v["short"]}
                           for k, v in sectors.items()), key=lambda r: -r["gross"])
 
