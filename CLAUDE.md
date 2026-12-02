@@ -22,7 +22,8 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
     positive, required on OPEN/ADD/TRIM. There is no conviction-based sizing (removed 2026-12-01).
   - ADD/TRIM move the position from its *drifted* weight to the target; the build warns if an ADD actually
     sells or a TRIM actually buys. Whatever is not invested is cash.
-  - History before 2026-12-01 was restated at an equal 10% per OPEN, with each ADD doubling the position.
+  - Positions opened before November 2026 were restated at an equal 10% per OPEN, with each ADD doubling the position.
+    From November 2026 on, trades use the weights I set at the time (INSM and CAPR opened at 10%, INSM's add doubled it).
   - Enter prices exactly as printed that day. Never enter split-adjusted prices; the code handles splits.
 - `data/tickers.csv`: `ticker,name,sector,model_url,thesis_url,beta_override`. Model/thesis links are found
   automatically: `github.com/LiamRender/models/<TICKER>.xlsx` and `github.com/LiamRender/theses/<TICKER>thesis.pdf`

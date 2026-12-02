@@ -24,12 +24,12 @@ Status: ✅ done · 🔜 next · ⬜ later
 - ✅ Hypothetical $1,000 starting portfolio; cash shown as a holding (open book, exposure chart, KPI tile).
 - ✅ ADD/TRIM move the *drifted* weight to the target; trade returns use the dollars and shares actually traded.
   The build warns if an ADD actually sells or a TRIM actually buys.
-- ✅ History restated: every OPEN 10%, each ADD doubles the position (OKLO, NRG, INSM → 20%).
-- ✅ Rebalance on 2026-12-01 at intraday prices (~9:40am ET): DNTH 4, VIR 10, NRG 10, IDYA 7, PRAX 7, MANH 10,
-  QURE 5 (ADD), ABVX 5, OXY 10 (ADD, since it had drifted down to 6.3%). CELC, IONS and COGT were already ≈10%.
-  Cash ≈ 1.9%.
-- ✅ Leverage decision: the equal-weighted history keeps its 10% sizes. Cash dips slightly negative (as low as −1.5%)
-  in Nov 2026. That shortfall is treated as financed at the T-bill rate and flagged in the data notes.
+- ✅ History restated: every OPEN before November 2026 at 10%, each ADD doubles the position (OKLO → 20%).
+- ✅ November 2026 trades use the sizes set at the time: DNTH 4, IDYA 7, PRAX 7, NRG add back to 10, INSM 10 → 20,
+  CAPR 10, COGT/IONS/CELC 10. INSM closed ahead of the acquisition closing (deal mostly priced in).
+- ✅ Rebalance on 2026-12-01 at intraday prices (~9:40am ET): VIR 10, MANH 10, QURE 5 (ADD), ABVX 10 (ADD, had drifted
+  to 5.6%), OXY 10 (ADD, had drifted down to 6.3%). Same day: SLS short 10% @ 16.74, TWST short 10% @ 115.
+- ✅ With the November names at their actual sizes, cash no longer goes negative.
 - ✅ Tests (23 passing) and Methodology section updated.
 
 ## Phase 2: Calculation engine ✅
