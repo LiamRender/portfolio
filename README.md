@@ -3,7 +3,7 @@
 A public, auto-updating track record of my long/short equity ideas (biotech focus): every position, the
 reasoning behind it, sizing, adds, trims and exits, and post-mortems, with alpha and beta measured properly.
 
-**Live site:** _add your GitHub Pages URL here_
+**Live site:** [_add your GitHub Pages URL here_](https://liamrender.github.io/portfolio/)
 
 ## What's measured
 - Model portfolio (starts at 100) vs SPY: total and annualized return, volatility, Sharpe, Sortino, max drawdown
