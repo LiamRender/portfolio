@@ -103,6 +103,7 @@ class SimResult:
     weights: pd.DataFrame        # signed position weights (fraction of NAV), end of day
     contrib: pd.DataFrame        # daily P&L contribution per ticker, fraction of prior NAV
     interest_contrib: pd.Series  # daily contribution from cash interest
+    borrow: pd.DataFrame = None  # daily stock-borrow fee paid per ticker, in dollars (shorts only)
     exec_prices: dict = field(default_factory=dict)  # trades row index -> adjusted exec price
     # trades row index -> (abs units before, abs units after, adjusted exec price)
     fills: dict = field(default_factory=dict)
@@ -113,7 +114,10 @@ def target_weight(row) -> float:
     return 0.0 if row.action == "CLOSE" else float(row.weight)
 
 
-def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_NAV) -> SimResult:
+def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_NAV,
+             borrow_fees: dict | None = None) -> SimResult:
+    """borrow_fees: ticker -> annual stock-loan fee (decimal) charged on short market value, actual/360."""
+    borrow_fees = borrow_fees or {}
     tr = trades[trades["action"].isin(TRADE_ACTIONS)].copy()
     tr["eff"] = tr["date"].map(mkt.trading_day_on_or_after)
     if tr["eff"].isna().any():
@@ -127,7 +131,8 @@ def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_
     shares = pd.Series(0.0, index=tickers)
     sign: dict[str, int] = {}
     cash, prev_nav, prev_p = start_nav, start_nav, None
-    navs, cashes, weights, contribs, interest = [], [], [], [], []
+    navs, cashes, weights, contribs, interest, borrows = [], [], [], [], [], []
+    fee = pd.Series({t: float(borrow_fees.get(t, 0.0)) for t in tickers}, dtype=float)
     exec_prices, fills, warnings = {}, {}, []
     worst_cash = (0.0, None)
 
@@ -140,6 +145,13 @@ def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_
         int_today = cash * rf.iloc[i - 1] if i else 0.0
         cash += int_today
         pnl = shares * (p0 - prev_p) if prev_p is not None else pd.Series(0.0, index=tickers)
+        # Stock-loan fee on shorts held overnight: short value at the prior close x fee x days / 360.
+        borrow = pd.Series(0.0, index=tickers)
+        if i:
+            days = (d - dates[i - 1]).days
+            borrow = (-shares).clip(lower=0) * prev_p * fee * days / 360
+            cash -= float(borrow.sum())
+            pnl = pnl - borrow
 
         if d in by_day:
             nav_pre = cash + float((shares * p0).sum())
@@ -172,12 +184,14 @@ def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_
         weights.append(shares * p0 / nav)
         contribs.append(pnl / prev_nav)
         interest.append(int_today / prev_nav)
+        borrows.append(borrow)
         prev_nav, prev_p = nav, p0
 
     return SimResult(
         nav=pd.Series(navs, index=dates), cash=pd.Series(cashes, index=dates),
         weights=pd.DataFrame(weights, index=dates), contrib=pd.DataFrame(contribs, index=dates),
-        interest_contrib=pd.Series(interest, index=dates), exec_prices=exec_prices, fills=fills,
+        interest_contrib=pd.Series(interest, index=dates), borrow=pd.DataFrame(borrows, index=dates),
+        exec_prices=exec_prices, fills=fills,
         warnings=warnings + ([f"Cash went negative (lowest {worst_cash[0]:.1%} of NAV on {worst_cash[1]:%Y-%m-%d}): "
                               "longs exceeded NAV plus short proceeds; the shortfall is financed at the T-bill rate."]
                              if worst_cash[1] is not None else []))
@@ -288,9 +302,11 @@ def running_return(pos: dict, mkt: Market, sim: SimResult) -> pd.Series:
     t = pos["ticker"]
     lo = mkt.trading_day_on_or_after(pos["open_date"])
     hi = mkt.trading_day_on_or_after(pos["close_date"]) if pos["close_date"] is not None else mkt.dates[-1]
-    units = cost = proceeds = 0.0
+    units = cost = proceeds = fees = 0.0
     out = {}
     for d in mkt.dates[(mkt.dates >= lo) & (mkt.dates <= hi)]:
+        if d > lo and sim.borrow is not None and t in sim.borrow:
+            fees += float(sim.borrow.at[d, t])
         for kind, amount, price in fills.get(d, []):
             if kind == "BUY":
                 units += amount / price
@@ -300,7 +316,7 @@ def running_return(pos: dict, mkt: Market, sim: SimResult) -> pd.Series:
                 units *= 1 - amount
         if cost:
             r = (proceeds + units * float(mkt.adj.at[d, t])) / cost - 1
-            out[d] = -r if pos["direction"] == "SHORT" else r
+            out[d] = -r - fees / cost if pos["direction"] == "SHORT" else r
     return pd.Series(out, dtype=float)
 
 
@@ -337,8 +353,12 @@ def trade_metrics(pos: dict, mkt: Market, raw_adj: pd.DataFrame, sim: SimResult,
     capm_ret = flows_return(flows_capm, float(capm.at[end_d]) if is_open else None)
     spy_ret = flows_return(flows_spy, float(spy.at[end_d]) if is_open else None)
 
-    ret = -long_ret if short else long_ret
-    alpha = -(long_ret - capm_ret) if short else long_ret - capm_ret
+    # Shorts pay the stock-loan fee: total fee dollars over the dollars put to work.
+    invested = sum(a for k, a, _ in flows if k == "BUY")
+    fees = float(sim.borrow.loc[(sim.borrow.index > open_d) & (sim.borrow.index <= end_d), t].sum())         if short and sim.borrow is not None and t in sim.borrow else 0.0
+    borrow_cost = fees / invested if invested else 0.0
+    ret = -long_ret - borrow_cost if short else long_ret
+    alpha = -(long_ret - capm_ret) - borrow_cost if short else long_ret - capm_ret
     days = int((end_d - open_d).days)
     ann = (1 + ret) ** (365 / days) - 1 if days >= config.MIN_DAYS_TO_ANNUALIZE and ret > -1 else None
 
@@ -354,7 +374,7 @@ def trade_metrics(pos: dict, mkt: Market, raw_adj: pd.DataFrame, sim: SimResult,
         entry_price=entry_raw, exit_price=exit_raw,
         current_price=float(mkt.close[t].iloc[-1]) if is_open else None,
         ret=ret, ann_ret=ann, spy_ret=spy_ret, capm_ret=(-capm_ret if short else capm_ret),
-        alpha=alpha, beta=beta, beta_source=beta_src, contribution=contrib,
+        alpha=alpha, beta=beta, beta_source=beta_src, contribution=contrib, borrow_cost=borrow_cost,
         weight_now=w_now, win=bool(ret > 0), alpha_win=bool(alpha > 0),
         events=pos["events"],
     )

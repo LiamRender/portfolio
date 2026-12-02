@@ -22,6 +22,10 @@ MAX_POSITION_WEIGHT = 30.0         # % of portfolio; a recorded weight above thi
 SHORT_STOP_LOSS = 1.20             # a short is force-covered once it has lost 120%
 RISK_RULES_EFFECTIVE = "2026-12-01"  # rules adopted on this date; earlier history is shown for reference only
 
+# Stock-loan (borrow) fee charged on shorts, annual %, when tickers.csv gives none. Easy-to-borrow
+# names cost roughly 0.25-0.5%/yr; set borrow_fee in tickers.csv for hard-to-borrow ones.
+DEFAULT_BORROW_FEE = 0.5
+
 # Model / thesis files are linked automatically when they exist in these public repos.
 # (repo, filename pattern); set the repo to "" to turn discovery off.
 MODELS_REPO = ("LiamRender/models", "{ticker}.xlsx")

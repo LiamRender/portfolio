@@ -245,3 +245,33 @@ def test_position_beta_sign_follows_side():
     assert engine.position_beta(-0.5, "SHORT") == 0.5   # short a negative-beta stock adds market exposure
     assert engine.position_beta(1.2, "LONG") == 1.2
     assert engine.position_beta(None, "SHORT") is None
+
+
+def test_short_borrow_fee_accrues_daily_and_lowers_return_and_alpha():
+    # 100% short, flat stock, no rf: the only P&L is the borrow fee on the short value (actual/360).
+    m = make_market({"XYZ": [100.0] * 3, "SPY": [100.0] * 3})
+    tr = trades_df([[DATES[0], "XYZ", "OPEN", "SHORT", 100.0, 100, ""]])
+    fee = 0.36
+    sim = engine.simulate(tr, m, start_nav=100.0, borrow_fees={"XYZ": fee})
+    days = (DATES[2] - DATES[0]).days
+    expected_fee = 100.0 * fee * days / 360
+    assert sim.borrow["XYZ"].sum() == pytest.approx(expected_fee)
+    assert sim.nav.iloc[-1] == pytest.approx(100.0 - expected_fee)
+    # Fees run through the ticker's contribution, so contributions still reconcile with NAV.
+    assert np.allclose(sim.nav.pct_change().iloc[1:].values,
+                       (sim.contrib.sum(axis=1) + sim.interest_contrib).iloc[1:].values)
+    pos, _ = engine.lifecycles(tr)
+    t = engine.trade_metrics(pos[0], m, m.adj, sim, 1.0, DATES[2])
+    assert t["borrow_cost"] == pytest.approx(expected_fee / 100.0)
+    assert t["ret"] == pytest.approx(-expected_fee / 100.0)
+    assert t["alpha"] == pytest.approx(-expected_fee / 100.0)
+    rr = engine.running_return(pos[0], m, sim)
+    assert rr.iloc[-1] == pytest.approx(t["ret"])
+
+
+def test_longs_pay_no_borrow_fee():
+    m = make_market({"XYZ": [100.0] * 3, "SPY": [100.0] * 3})
+    tr = trades_df([[DATES[0], "XYZ", "OPEN", "LONG", 100.0, 100, ""]])
+    sim = engine.simulate(tr, m, start_nav=100.0, borrow_fees={"XYZ": 0.5})
+    assert sim.borrow["XYZ"].sum() == 0.0
+    assert sim.nav.iloc[-1] == pytest.approx(100.0)

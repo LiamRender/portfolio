@@ -198,11 +198,15 @@ def load_inputs() -> Inputs:
     trades, warnings = load_trades()
 
     tickers = _read_csv(config.TICKERS_CSV)
-    for col in ["ticker", "name", "sector", "model_url", "thesis_url", "beta_override"]:
+    for col in ["ticker", "name", "sector", "model_url", "thesis_url", "beta_override", "borrow_fee"]:
         if col not in tickers.columns:
             tickers[col] = ""
     tickers["ticker"] = tickers["ticker"].str.upper()
     tickers["beta_override"] = _num(tickers["beta_override"], "tickers.csv beta_override")
+    tickers["borrow_fee"] = _num(tickers["borrow_fee"], "tickers.csv borrow_fee")
+    neg = tickers["ticker"][tickers["borrow_fee"] < 0].tolist()
+    if neg:
+        raise ValidationError(f"tickers.csv borrow_fee must be >= 0 (annual %): {neg}")
     dupes = tickers["ticker"][tickers["ticker"].duplicated()].tolist()
     if dupes:
         raise ValidationError(f"tickers.csv lists these tickers twice: {dupes}")

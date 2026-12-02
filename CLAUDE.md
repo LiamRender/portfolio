@@ -25,7 +25,8 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
   - Positions opened before November 2026 were restated at an equal 10% per OPEN, with each ADD doubling the position.
     From November 2026 on, trades use the weights I set at the time (INSM and CAPR opened at 10%, INSM's add doubled it).
   - Enter prices exactly as printed that day. Never enter split-adjusted prices; the code handles splits.
-- `data/tickers.csv`: `ticker,name,sector,model_url,thesis_url,beta_override`. Model/thesis links are found
+- `data/tickers.csv`: `ticker,name,sector,model_url,thesis_url,beta_override,borrow_fee`. `borrow_fee` is the estimated
+  annual stock-loan fee in % for shorted names (default `config.DEFAULT_BORROW_FEE` = 0.5). Model/thesis links are found
   automatically: `github.com/LiamRender/models/<TICKER>.xlsx` and `github.com/LiamRender/theses/<TICKER>thesis.pdf`
   are linked when the file exists (`portfolio/links.py`, `config.MODELS_REPO`/`THESES_REPO`). A URL in tickers.csv wins.
 - Risk rules (`config.py`, shown on the site, adopted 2026-12-01): max position 30% (a recorded weight above it
@@ -46,6 +47,8 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
 - Returns use dividend- and split-adjusted prices. A short's return is −(stock return).
 - Multi-leg trades: capital added = the dollars actually bought in the simulation (drifted weight → target),
   share-weighted cost; trims sell the fraction of units they actually sold. Never average entry prices arithmetically.
+- **Short borrow fee**: charged daily on short market value at the prior close × fee × days/360, paid from cash and
+  booked in the ticker's contribution; a short's return and alpha are reduced by total fees / dollars shorted.
 - **Trade alpha (CAPM)**: actual return − return of a synthetic asset compounding daily
   `rf + β(rm − rf)` with the same dates and sizing. **For shorts the alpha is the negative of the long alpha**,
   i.e. `r_short + rf + β(rm − rf)` for one leg. (The legacy sheet wrongly subtracted β(rm − rf) for shorts and

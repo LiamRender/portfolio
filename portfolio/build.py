@@ -82,7 +82,12 @@ def build(use_cache: bool = True) -> dict:
     mkt, prep_warn, interpolated = engine.prepare_market(raw_mkt, trades, _load_manual_prices())
     warnings += prep_warn
 
-    sim = engine.simulate(trades, mkt)
+    shorted = trades.loc[trades["direction"] == "SHORT", "ticker"].unique()
+    borrow_fees = {}
+    for t in shorted:
+        f = tickers_meta.at[t, "borrow_fee"] if t in tickers_meta.index else float("nan")
+        borrow_fees[t] = (config.DEFAULT_BORROW_FEE if pd.isna(f) else float(f)) / 100
+    sim = engine.simulate(trades, mkt, borrow_fees=borrow_fees)
     warnings += sim.warnings
     asof = mkt.dates[-1]
     bench = mkt.adj[config.BENCHMARK]
@@ -98,6 +103,7 @@ def build(use_cache: bool = True) -> dict:
         tr["sector"] = meta(tr["ticker"], "sector", "Other")
         tr["name"] = meta(tr["ticker"], "name")
         tr["interpolated"] = tr["ticker"] in interpolated
+        tr["borrow_fee"] = borrow_fees.get(tr["ticker"]) if tr["direction"] == "SHORT" else None
         if tr["beta_source"].startswith("assumed"):
             warnings.append(f"{tr['ticker']}: beta {tr['beta_source']}; set beta_override in tickers.csv")
 
@@ -171,6 +177,8 @@ def build(use_cache: bool = True) -> dict:
     stats["contribution_long"] = float(sum(t["contribution"] for t in trade_rows if t["direction"] == "LONG"))
     stats["contribution_short"] = float(sum(t["contribution"] for t in trade_rows if t["direction"] == "SHORT"))
     stats["contribution_cash"] = float(sim.interest_contrib.sum())
+    # Borrow fees are already inside each short's contribution; shown separately for transparency.
+    stats["contribution_borrow"] = -float((sim.borrow.sum(axis=1) / sim.nav.shift(1)).fillna(0.0).sum())
 
     # ---- time series
     b = bench.reindex(sim.nav.index)

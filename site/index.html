@@ -107,6 +107,10 @@
       Trades with adds or trims use the dollars actually invested and share-weighted cost (entry prices are never
       simply averaged); a trim sells its fraction of the shares held.
       Annualized returns are only shown for holds of at least <span id="min-ann"></span> days.</li>
+    <li><b>Short borrow costs.</b> Shorts pay a stock-loan fee on the value of the shares borrowed, accrued daily
+      (actual/360) and taken out of cash, so it lowers each short's return, alpha and contribution. Fees are my estimates of
+      the typical annual rate for each name over the holding period (easy-to-borrow names about 0.5–1%, crowded small caps
+      far more), not broker quotes; the rate used is shown in each short's detail view.</li>
     <li><b>Trade alpha (CAPM).</b> Actual return minus the return of a CAPM-fair asset with the same beta over the same dates and
       sizing (same dollars in, same fraction of units out on the same days): daily <i>r<sub>f</sub> + β(r<sub>m</sub> − r<sub>f</sub>)</i>, compounded. For shorts the sign flips, so a short
       that simply falls with the market earns no alpha, and one held through a rising market is credited for it.</li>
