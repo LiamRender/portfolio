@@ -11,6 +11,7 @@ TRADES_CSV = DATA_DIR / "trades.csv"
 TICKERS_CSV = DATA_DIR / "tickers.csv"
 CATALYSTS_CSV = DATA_DIR / "catalysts.csv"
 PROFILE_JSON = DATA_DIR / "profile.json"
+BORROW_FEES_CSV = DATA_DIR / "borrow_fees.csv"
 
 BENCHMARK = "SPY"
 
@@ -22,8 +23,10 @@ MAX_POSITION_WEIGHT = 30.0         # % of portfolio; a recorded weight above thi
 SHORT_STOP_LOSS = 1.20             # a short is force-covered once it has lost 120%
 RISK_RULES_EFFECTIVE = "2026-12-01"  # rules adopted on this date; earlier history is shown for reference only
 
-# Stock-loan (borrow) fee charged on shorts, annual %, when tickers.csv gives none. Easy-to-borrow
-# names cost roughly 0.25-0.5%/yr; set borrow_fee in tickers.csv for hard-to-borrow ones.
+# Stock-loan (borrow) fees on shorts: real daily Interactive Brokers rates (annual %) from iBorrowDesk,
+# archived in data/borrow_fees.csv (see portfolio/borrow.py). Days before a ticker's first real rate use
+# tickers.csv borrow_fee, else this default (easy-to-borrow names cost roughly 0.25-0.5%/yr).
+BORROW_FEE_URL = "https://www.iborrowdesk.com/api/ticker/{ticker}"
 DEFAULT_BORROW_FEE = 0.5
 
 # Model / thesis files are linked automatically when they exist in these public repos.

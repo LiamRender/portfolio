@@ -275,3 +275,34 @@ def test_longs_pay_no_borrow_fee():
     sim = engine.simulate(tr, m, start_nav=100.0, borrow_fees={"XYZ": 0.5})
     assert sim.borrow["XYZ"].sum() == 0.0
     assert sim.nav.iloc[-1] == pytest.approx(100.0)
+
+
+def test_short_borrow_fee_uses_each_days_rate():
+    # A daily rate series: each night is charged the rate of the day it starts (the prior trading day).
+    m = make_market({"XYZ": [100.0] * 4, "SPY": [100.0] * 4})
+    tr = trades_df([[DATES[0], "XYZ", "OPEN", "SHORT", 100.0, 100, ""]])
+    rates = pd.Series([0.36, 0.72, 3.60, 9.99], index=DATES[:4])
+    sim = engine.simulate(tr, m, start_nav=100.0, borrow_fees={"XYZ": rates})
+    for i in (1, 2, 3):
+        days = (DATES[i] - DATES[i - 1]).days
+        assert sim.borrow["XYZ"].iloc[i] == pytest.approx(100.0 * rates.iloc[i - 1] * days / 360)
+
+
+def test_borrow_daily_rates_real_data_then_fallback(tmp_path):
+    from portfolio import borrow
+    archive = pd.DataFrame({"date": pd.to_datetime(["2026-01-06", "2026-01-08"]), "ticker": ["XYZ", "XYZ"],
+                            "fee": [12.0, 3.0]})
+    rates, real = borrow.daily_rates(archive, "XYZ", DATES[:5], fallback_pct=20.0)
+    # Before the first real rate -> estimate; then the latest real rate on or before each day.
+    assert list(rates.round(4)) == [0.20, 0.12, 0.12, 0.03, 0.03]
+    assert list(real) == [False, True, True, True, True]
+    # Merging keeps archived history and lets a fresh fetch win on overlapping dates.
+    new = pd.DataFrame({"date": pd.to_datetime(["2026-01-08", "2026-01-09"]), "ticker": ["XYZ", "XYZ"],
+                        "fee": [4.0, 5.0]})
+    merged = borrow.merge(archive, new)
+    assert list(merged["fee"]) == [12.0, 4.0, 5.0]
+    # refresh without fetching reads the archive file as-is.
+    p = tmp_path / "fees.csv"
+    p.write_text("date,ticker,fee\n2026-01-06,xyz,12\n")
+    got, warn = borrow.refresh(["XYZ"], fetch=False, path=p)
+    assert list(got["ticker"]) == ["XYZ"] and got["fee"].iloc[0] == 12.0 and not warn

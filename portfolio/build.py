@@ -14,7 +14,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from . import analytics, config, engine, links
+from . import analytics, borrow, config, engine, links
 from .io import ValidationError, load_inputs
 from .market import load_market
 
@@ -71,6 +71,25 @@ def _split_factor(mkt, t, d):
         return 1.0
 
 
+def _avg_borrow_fee(sim, tr, rates: pd.Series, is_real: pd.Series, fallback_warnings: list):
+    """Calendar-day-weighted average annual fee charged over the nights the short was held, and the share
+    of those nights priced with real (archived broker) rates rather than the tickers.csv estimate."""
+    paid = sim.borrow[tr["ticker"]]
+    paid = paid[(paid.index > tr["open_date"]) & (paid.index <= (tr["close_date"] or paid.index[-1]))]
+    nights = paid.index[paid > 0]
+    if len(nights) == 0:
+        return None, None
+    idx = sim.borrow.index
+    prev = idx[idx.get_indexer(nights) - 1]
+    days = pd.Series((nights - prev).days, index=prev, dtype=float)
+    avg = float((rates.reindex(prev) * days).sum() / days.sum())
+    real = float((is_real.reindex(prev).astype(float) * days).sum() / days.sum())
+    if real < 1:
+        fallback_warnings.append(f"{tr['ticker']}: no real borrow-fee data for {1 - real:.0%} of the short's days; "
+                                 "the tickers.csv estimate was used for those")
+    return avg, real
+
+
 def build(use_cache: bool = True) -> dict:
     inp = load_inputs()
     trades, tickers_meta = inp.trades, inp.tickers
@@ -83,10 +102,13 @@ def build(use_cache: bool = True) -> dict:
     warnings += prep_warn
 
     shorted = trades.loc[trades["direction"] == "SHORT", "ticker"].unique()
-    borrow_fees = {}
+    fee_archive, fee_warn = borrow.refresh(shorted)
+    warnings += fee_warn
+    borrow_fees, fee_is_real = {}, {}
     for t in shorted:
         f = tickers_meta.at[t, "borrow_fee"] if t in tickers_meta.index else float("nan")
-        borrow_fees[t] = (config.DEFAULT_BORROW_FEE if pd.isna(f) else float(f)) / 100
+        fallback = config.DEFAULT_BORROW_FEE if pd.isna(f) else float(f)
+        borrow_fees[t], fee_is_real[t] = borrow.daily_rates(fee_archive, t, mkt.dates, fallback)
     sim = engine.simulate(trades, mkt, borrow_fees=borrow_fees)
     warnings += sim.warnings
     asof = mkt.dates[-1]
@@ -103,7 +125,10 @@ def build(use_cache: bool = True) -> dict:
         tr["sector"] = meta(tr["ticker"], "sector", "Other")
         tr["name"] = meta(tr["ticker"], "name")
         tr["interpolated"] = tr["ticker"] in interpolated
-        tr["borrow_fee"] = borrow_fees.get(tr["ticker"]) if tr["direction"] == "SHORT" else None
+        tr["borrow_fee"] = tr["borrow_fee_real_share"] = None
+        if tr["direction"] == "SHORT":
+            tr["borrow_fee"], tr["borrow_fee_real_share"] = _avg_borrow_fee(
+                sim, tr, borrow_fees[tr["ticker"]], fee_is_real[tr["ticker"]], fallback_warnings=warnings)
         if tr["beta_source"].startswith("assumed"):
             warnings.append(f"{tr['ticker']}: beta {tr['beta_source']}; set beta_override in tickers.csv")
 

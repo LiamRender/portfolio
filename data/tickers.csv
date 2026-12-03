@@ -1,24 +1,24 @@
 ﻿ticker,name,sector,model_url,thesis_url,beta_override,borrow_fee
 ABVX,Abivax,Biopharma,,,,
 ADBE,Adobe,Software,,,,
-ASTS,AST SpaceMobile,Satellite Telecom,,,,8
-ATYR,aTyr Pharma,Biopharma,,,,5
-AVXL,Anavex Life Sciences,Biopharma,,,,10
-CAPR,Capricor Therapeutics,Biopharma,,,,25
+ASTS,AST SpaceMobile,Satellite Telecom,,,,
+ATYR,aTyr Pharma,Biopharma,,,,3.6
+AVXL,Anavex Life Sciences,Biopharma,,,,13.1
+CAPR,Capricor Therapeutics,Biopharma,,,,
 CELC,Celcuity,Biopharma,,,,
 COGT,Cogent Biosciences,Biopharma,,,,
-CRDF,Cardiff Oncology,Biopharma,,,,5
+CRDF,Cardiff Oncology,Biopharma,,,,8.9
 CRNX,Crinetics Pharmaceuticals,Biopharma,,,0.3,
-CVNA,Carvana,Auto Retail,,,,2
+CVNA,Carvana,Auto Retail,,,,
 DNTH,Dianthus Therapeutics,Biopharma,,,,
 IDYA,IDEAYA Biosciences,Biopharma,,,,
 INSM,Insmed,Biopharma,,,,
 IONS,Ionis Pharmaceuticals,Biopharma,,,,
-JOBY,Joby Aviation,Aerospace,,,,1
+JOBY,Joby Aviation,Aerospace,,,,0.4
 MANH,Manhattan Associates,Supply Chain Software,,,,
 MSTR,Strategy (MicroStrategy),Crypto / Digital Assets,,,,
 NRG,NRG Energy,Energy,,,,
-OKLO,Oklo,Energy,,,,3
+OKLO,Oklo,Energy,,,,0.4
 OXY,Occidental Petroleum,Energy,,,,
 PRAX,Praxis Precision Medicines,Biopharma,,,,
 PYPL,PayPal,Fintech,,,,
@@ -26,6 +26,6 @@ QURE,uniQure,Biopharma,,,,
 SMMT,Summit Therapeutics,Biopharma,,,,
 SRPT,Sarepta Therapeutics,Biopharma,,,,
 VIR,Vir Biotechnology,Biopharma,,,,
-SLS,SELLAS Life Sciences,Biopharma,,,,30
-TWST,Twist Bioscience,Life Science Tools,,,,1
+SLS,SELLAS Life Sciences,Biopharma,,,,
+TWST,Twist Bioscience,Life Science Tools,,,,
 MLYS,Mineralys Therapeutics,Biopharma,,,,

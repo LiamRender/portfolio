@@ -26,7 +26,8 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
     From November 2026 on, trades use the weights I set at the time (INSM and CAPR opened at 10%, INSM's add doubled it).
   - Enter prices exactly as printed that day. Never enter split-adjusted prices; the code handles splits.
 - `data/tickers.csv`: `ticker,name,sector,model_url,thesis_url,beta_override,borrow_fee`. `borrow_fee` is the estimated
-  annual stock-loan fee in % for shorted names (default `config.DEFAULT_BORROW_FEE` = 0.5). Model/thesis links are found
+  annual stock-loan fee in % for shorted names, used only for days before real data exists (default
+  `config.DEFAULT_BORROW_FEE` = 0.5); for 2025 shorts it is set to the name's earliest real IBKR rate. Model/thesis links are found
   automatically: `github.com/LiamRender/models/<TICKER>.xlsx` and `github.com/LiamRender/theses/<TICKER>thesis.pdf`
   are linked when the file exists (`portfolio/links.py`, `config.MODELS_REPO`/`THESES_REPO`). A URL in tickers.csv wins.
 - Risk rules (`config.py`, shown on the site, adopted 2026-12-01): max position 30% (a recorded weight above it
@@ -41,13 +42,17 @@ compute alpha and portfolio beta correctly. A recruiter should understand the tr
   current overall and per-sector beta).
 - `theses/TICKER.md` (optional): long-form write-up rendered in the position's detail view.
 - `data/manual_prices.csv` (optional): `date,ticker,close`, used to fill gaps in market data.
+- `data/borrow_fees.csv` (`date,ticker,fee`, annual %): real daily Interactive Brokers borrow rates, fetched from
+  iBorrowDesk by the build (`portfolio/borrow.py`) and appended here. iBorrowDesk keeps only ~1 year, so commit this
+  file after local builds to keep the history. Do not hand-edit.
 - `data/legacy/` is the original `ratings.xlsx` plus migration notes. It is read-only history; never edit it.
 
 ## Metric definitions (do not change without updating tests and the site's Methodology section)
 - Returns use dividend- and split-adjusted prices. A short's return is −(stock return).
 - Multi-leg trades: capital added = the dollars actually bought in the simulation (drifted weight → target),
   share-weighted cost; trims sell the fraction of units they actually sold. Never average entry prices arithmetically.
-- **Short borrow fee**: charged daily on short market value at the prior close × fee × days/360, paid from cash and
+- **Short borrow fee**: charged daily on short market value at the prior close × that day's real IBKR rate
+  (last archived rate on or before the day; tickers.csv estimate before the first one) × days/360, paid from cash and
   booked in the ticker's contribution; a short's return and alpha are reduced by total fees / dollars shorted.
 - **Trade alpha (CAPM)**: actual return − return of a synthetic asset compounding daily
   `rf + β(rm − rf)` with the same dates and sizing. **For shorts the alpha is the negative of the long alpha**,

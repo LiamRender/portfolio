@@ -116,7 +116,8 @@ def target_weight(row) -> float:
 
 def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_NAV,
              borrow_fees: dict | None = None) -> SimResult:
-    """borrow_fees: ticker -> annual stock-loan fee (decimal) charged on short market value, actual/360."""
+    """borrow_fees: ticker -> annual stock-loan fee (decimal) charged on short market value, actual/360:
+    a constant, or a Series by date (the rate on the prior day applies to each night)."""
     borrow_fees = borrow_fees or {}
     tr = trades[trades["action"].isin(TRADE_ACTIONS)].copy()
     tr["eff"] = tr["date"].map(mkt.trading_day_on_or_after)
@@ -132,7 +133,8 @@ def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_
     sign: dict[str, int] = {}
     cash, prev_nav, prev_p = start_nav, start_nav, None
     navs, cashes, weights, contribs, interest, borrows = [], [], [], [], [], []
-    fee = pd.Series({t: float(borrow_fees.get(t, 0.0)) for t in tickers}, dtype=float)
+    fee = pd.DataFrame({t: (v.reindex(dates).ffill().bfill() if isinstance(v := borrow_fees.get(t, 0.0), pd.Series)
+                            else float(v)) for t in tickers}, index=dates, dtype=float).fillna(0.0)
     exec_prices, fills, warnings = {}, {}, []
     worst_cash = (0.0, None)
 
@@ -149,7 +151,7 @@ def simulate(trades: pd.DataFrame, mkt: Market, start_nav: float = config.START_
         borrow = pd.Series(0.0, index=tickers)
         if i:
             days = (d - dates[i - 1]).days
-            borrow = (-shares).clip(lower=0) * prev_p * fee * days / 360
+            borrow = (-shares).clip(lower=0) * prev_p * fee.iloc[i - 1] * days / 360
             cash -= float(borrow.sum())
             pnl = pnl - borrow
 

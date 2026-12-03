@@ -327,7 +327,9 @@ function detail(row) {
     ["Return", pct(trade.ret)], ["Alpha", pct(trade.alpha)], [`${D.settings.benchmark} same period`, pct(trade.spy_ret)],
     ["Beta", `${num(trade.direction === "SHORT" ? -trade.beta : trade.beta)} <span class="flag">${trade.direction === "SHORT" ? `short; stock beta ${num(trade.beta)}, ` : ""}${esc(trade.beta_source)} at entry</span>`], ["Days held", trade.days],
     ["Annualized", pct(trade.ann_ret, 0)], ["Contribution", pct(trade.contribution)],
-    ...(trade.direction === "SHORT" ? [["Borrow fee", `${pct(trade.borrow_fee, 1, false)}/yr <span class="flag">est.; cost ${pct(-trade.borrow_cost)} of return</span>`]] : []),
+    ...(trade.direction === "SHORT" && trade.borrow_fee != null ? [["Borrow fee", `${pct(trade.borrow_fee, 1, false)}/yr avg <span class="flag">${
+      trade.borrow_fee_real_share >= 0.995 ? "IBKR daily rates" : `IBKR daily rates for ${pct(trade.borrow_fee_real_share, 0, false)} of days, est. for the rest`
+    }; cost ${pct(-trade.borrow_cost)} of return</span>`]] : []),
   ].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("") : "";
   const links = [[d.model_url, "Model"], [d.thesis_url, "Full write-up"]].filter(([u]) => u);
   $("#d-links").innerHTML = links.map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l} ↗</a>`).join(" ");
