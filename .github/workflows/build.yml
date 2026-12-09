@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "30 22 * * 1-5"   # weekdays after the US close
+    # Weekdays after the US close. GitHub often starts scheduled runs hours late,
+    # so there are several slots at off-peak minutes; any one that runs is enough.
+    - cron: "17 21 * * 1-5"
+    - cron: "43 22 * * 1-5"
+    - cron: "13 1 * * 2-6"
   workflow_dispatch:
 
 permissions:
