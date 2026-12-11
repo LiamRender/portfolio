@@ -306,3 +306,11 @@ def test_borrow_daily_rates_real_data_then_fallback(tmp_path):
     p.write_text("date,ticker,fee\n2026-01-06,xyz,12\n")
     got, warn = borrow.refresh(["XYZ"], fetch=False, path=p)
     assert list(got["ticker"]) == ["XYZ"] and got["fee"].iloc[0] == 12.0 and not warn
+
+
+def test_borrow_response_parses_plain_and_gzipped_json():
+    import gzip, json
+    from portfolio import borrow
+    body = json.dumps({"daily": [{"date": "2026-12-11", "fee": 3.2}]}).encode()
+    assert borrow.parse_response(body)["daily"][0]["fee"] == 3.2
+    assert borrow.parse_response(gzip.compress(body))["daily"][0]["fee"] == 3.2

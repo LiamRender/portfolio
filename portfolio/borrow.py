@@ -9,6 +9,7 @@ first archived rate fall back to the estimate in tickers.csv (`borrow_fee`), els
 """
 from __future__ import annotations
 
+import gzip
 import json
 import time
 import urllib.request
@@ -30,15 +31,22 @@ def load_archive(path=config.BORROW_FEES_CSV) -> pd.DataFrame:
     return df[COLUMNS]
 
 
+def parse_response(body: bytes) -> dict:
+    """JSON body of an iBorrowDesk reply; it may arrive gzip-compressed even unasked (urllib won't inflate it)."""
+    if body[:2] == b"\x1f\x8b":
+        body = gzip.decompress(body)
+    return json.loads(body.decode("utf-8"))
+
+
 def fetch_ibkr(ticker: str, tries: int = 4) -> pd.DataFrame:
     url = config.BORROW_FEE_URL.format(ticker=ticker)
     for attempt in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}),
                                         timeout=30) as r:
-                daily = json.load(r).get("daily") or []
+                daily = parse_response(r.read()).get("daily") or []
             break
-        except (OSError, ValueError):
+        except (OSError, ValueError):  # ValueError covers bad JSON and UnicodeDecodeError
             if attempt == tries - 1:
                 raise
             time.sleep(2 * (attempt + 1))
