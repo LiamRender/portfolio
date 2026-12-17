@@ -1,0 +1,78 @@
+﻿date,ticker,action,direction,price,weight,note
+2025-07-24,CRDF,OPEN,SHORT,4.14,10,
+2025-07-30,CRDF,CLOSE,,2.49,0,"Closed after the final clinical trial results were released. The data from the newly added patients was about as bad as it could be, but the company proceeded with a Phase 3, so the stock didn't completely collapse. The Phase 3 is likely to fail, but I recommended closing the position due to the limited upside and the long time it will take for the Phase 3 results to be released and collapse the stock price."
+2025-08-18,SRPT,OPEN,LONG,21.81,10,"The stock collapsed over the past year due to regulatory scrutiny, including a request to voluntarily halt shipments of a treatment for DMD. The FDA regulator responsible for this scrutiny was fired, and now there isn't much risk to their drug Elevidys. Many of the deaths that collapsed the stock have also been assumed to be unrelated to treatment, and they were reported to the FDA before they were publicly announced. The company's other drugs, the PMOs, are worth even more than the market cap, and adding Elevidys, the stock can easily double. It seems that distrust in management or the many FDA scares collapsed the stock, but the fundamental business is unchanged from a year ago, except perhaps for non-ambulatory patients on Elevidys, who make up less than 20% of the treatment population."
+2026-04-23,SRPT,CLOSE,,20.42,0,The current FDA stance is bad for their business model and DMD competition is large. Weak outlook.
+2025-08-18,AVXL,OPEN,SHORT,9.94,10,"Very weak data, and the only submission is for EMA approval, not FDA. Many people, including Jesse Brodkin, have written a lot about the problems with the recent Phase 3 trial for the main drug they are trying to get approved, and these questions remain unanswered by the company. I don't see this ever getting approved by the FDA or EMA with the current data from the clinical trials, and the company is likely using this tactic to buy time to raise capital for a new drug before it gets denied."
+2026-04-23,AVXL,CLOSE,,3.31,0,
+2025-08-18,PYPL,OPEN,LONG,69.23,10,"Cheap stock with strong cash flow and a good competitive moat. Not as strong a company as OXY, but for a tech company it is decently strong."
+2026-04-23,PYPL,CLOSE,,49.75,0,Post-mortem: I was wrong. Weak business model without a real moat; capital is better used elsewhere.
+2025-08-25,ATYR,OPEN,SHORT,5.3,10,"Very weak, essentially failed clinical trials. This upcoming data release is likely to prove the drug doesn't work, and the stock will collapse."
+2025-09-26,ATYR,CLOSE,,0.84,0,
+2025-08-25,ABVX,OPEN,LONG,77,10,Very good data for the drug; approval likely. Currently holding. Really good market potential. Performance depends on marketing.
+2026-12-01,ABVX,HOLD,,84.57,,
+2025-08-25,OXY,OPEN,LONG,46,10,"Very stable, cheap stock with a significant amount of PP&E: even after subtracting debt, the PP&E is worth more than the market cap. This business faces virtually no threat and is easy to run, so assuming any positive return on PP&E, the stock is cheap."
+2026-08-27,OXY,HOLD,,59,,
+2025-08-28,OKLO,OPEN,SHORT,73,5,"Lots of problems with the type of reactor this company is developing, and management statements I view as overly promotional. The stock is trading at ~$11B, way overvalued for a company facing a lot of regulatory scrutiny over its reactor design, which was denied and isn't likely to be approved for years. The margins and use cases of this reactor seem a lot smaller than what the market is implying. It seems that this stock went so high due to management claims that it will ""solve the energy problem"" in AI data centers. This claim, however, has many flaws, and it's likely the stock collapses. Also, the business model they say they want to execute (owning reactors and selling energy) requires a lot of capital, so they would have to take on a lot of debt or dilute shareholders."
+2025-09-26,OKLO,ADD,,111.19,10,"Lots of exposure to market movement, but long term this is likely to drop, and I would add to the short here at this very high price as long as your position isn't too large."
+2026-12-01,OKLO,CLOSE,,21.64,0,"Still a weak company, but the risk/reward has changed."
+2025-08-28,JOBY,OPEN,SHORT,14.27,10,"eVTOL company that wants to be like Uber. However, they still don't have regulatory approval, and even when they do, there are likely to be a lot of restrictions in cities (the majority of the TAM). They have to follow regulations for planes and currently need licensed pilots, which would be very expensive, and the stock price is implying a much larger market than is likely."
+2026-12-01,JOBY,CLOSE,,4,0,"Still a weak company, but the risk/reward has changed."
+2025-08-28,MSTR,OPEN,SHORT,338.84,6.67,Pair trade with IBIT: short MSTR 2:1 against a long in spot bitcoin (10% of NAV gross). The short leg bets on MSTR's premium to its bitcoin holdings shrinking; the IBIT leg hedges the bitcoin exposure.
+2026-12-01,MSTR,CLOSE,,85.39,0,Closed both legs of the MSTR/IBIT pair trade.
+2025-08-28,IBIT,OPEN,LONG,63.58,3.33,Long leg of the MSTR/IBIT pair trade (bitcoin hedge for the 2x MSTR short).
+2026-12-01,IBIT,CLOSE,,34.19,0,Closed both legs of the MSTR/IBIT pair trade.
+2025-09-22,CRNX,OPEN,LONG,33.72,10,"Very good data for a first oral treatment for an orphan disease, and a decent pipeline. Approval is mostly priced in, but the stock is likely to go up 20-30% in the short term."
+2026-09-01,CRNX,CLOSE,,85,0,
+2025-09-26,QURE,OPEN,LONG,52.8,10,Undervalued breakthrough treatment for Huntington's. The FDA is almost guaranteed to have to approve this; very good data. Could easily 4x.
+2026-04-23,QURE,HOLD,,17.54,,"FDA regulatory pathway delayed, but the data is still good. Good potential."
+2026-08-27,QURE,HOLD,,44.5,,Long-term hold.
+2026-11-09,QURE,CLOSE,,22.79,0,
+2026-01-11,CAPR,OPEN,SHORT,24.51,10,
+2026-07-27,CAPR,CLOSE,,7.00,0,Covered at the catalyst after the FDA voted against approval.
+2026-01-11,KOD,OPEN,LONG,28.06,5,
+2026-09-29,KOD,TRIM,,91.12,10,Trimmed back to 10% of NAV after the stock rocketed.
+2026-01-11,ALKS,OPEN,LONG,29.62,10,
+2026-01-11,NTLA,OPEN,LONG,11.43,7,
+2026-01-11,IMTX,OPEN,LONG,9.16,7,
+2026-11-09,IMTX,CLOSE,,6.43,0,
+2026-01-11,TRDA,OPEN,LONG,9.95,6,
+2026-10-13,TRDA,CLOSE,,4.86,0,Sold the full position after the catalyst broke the thesis.
+2026-02-14,BCYC,OPEN,LONG,5.23,5,
+2026-03-18,BCYC,CLOSE,,4.70,0,"Sold the full position after the Q4 report: the company deprioritized zelenectide and the current trial design is no longer an approval path, which breaks the thesis."
+2026-02-14,MDGL,OPEN,LONG,487.32,10,
+2026-02-20,MDGL,CLOSE,,435.01,0,"Sold after fraud allegations against the company: I do not hold positions in companies while such allegations are active."
+2026-04-23,ADBE,OPEN,LONG,238.98,10,"Cheap, with good long-term potential. Tracking KPIs and management changes to see how genAI changes the business model."
+2026-08-27,ADBE,CLOSE,,288.66,0,No clear plan from management and no new CEO named; on the watchlist for a future entry.
+2026-12-01,ADBE,NOTE,,,,Post-mortem: I was wrong; the thesis had several flaws.
+2026-04-23,MANH,OPEN,LONG,138.32,10,"Cheap, solid long-term stock."
+2026-08-27,MANH,HOLD,,225,,Thesis proven right; long-term hold.
+2026-04-23,ASTS,OPEN,SHORT,78.75,10,"The business model is flawed. They have to use SpaceX rockets to get satellites into space, and their biggest competitor is Starlink, which is part of SpaceX. They are just at a big disadvantage, and management has repeatedly missed guidance: satellite deployment targets set years ago keep slipping. Way overvalued; satellite internet isn't even that good, and most places are fully covered by normal telecom. They just cannot compete with Starlink."
+2026-12-01,ASTS,CLOSE,,29,0,"Still a weak company, but the risk/reward has changed. Still a good hedge if long SpaceX."
+2026-04-23,CVNA,OPEN,SHORT,400,10,Very expensive and not a good business model. They already almost failed once. The Street is overestimating what they can do by a lot.
+2026-08-27,CVNA,CLOSE,,75,0,"Closed: the original short was based only on valuation, with no catalyst to force the stock down."
+2026-04-25,VIR,OPEN,LONG,10.37,10,Undervalued pipeline and platforms.
+2026-08-27,VIR,HOLD,,11.26,,Q4'26 / Q1'27 data readouts. Good Phase 2 data; Phase 3 success likely vs ~55% implied by the market.
+2026-11-05,VIR,ADD,,11.24,20,"Doubled the position: cheap into the data readout, with limited downside and good upside potential."
+2026-11-09,VIR,TRIM,,13.65,10,Trimmed back to normal 10% sizing.
+2026-11-13,VIR,NOTE,,,,"Unexpected equity raise, priced substantially below the market price, even though the company already held over $1B in cash against a market cap of about $2B, enough runway to last a long time. A slightly negative signal on management's capital allocation, but with this much cash a further raise is very unlikely. In my view dilution alone justifies only a ~9% decline, so the stock looks very cheap, though I am hesitant to add."
+2026-08-27,NRG,OPEN,LONG,114,10,"Large power demand, a likely loose regulatory backdrop and good growth at a cheap price."
+2026-11-09,COGT,OPEN,LONG,33.5,10,
+2026-11-09,DNTH,OPEN,LONG,90,4,
+2026-11-09,INSM,OPEN,LONG,116,10,
+2026-11-19,INSM,ADD,,144.6,20,Buyout rumors.
+2026-11-24,INSM,CLOSE,,170,0,Sold ahead of the acquisition closing: the deal was mostly priced in.
+2026-11-09,IDYA,OPEN,LONG,32.4,7,
+2026-11-09,PRAX,OPEN,LONG,333,7,
+2026-11-11,CAPR,OPEN,SHORT,11.22,10,
+2026-11-23,CAPR,CLOSE,,1.8,0,
+2026-11-30,IONS,OPEN,LONG,29,10,
+2026-11-30,CELC,OPEN,LONG,70.3,10,
+2026-12-01,SLS,OPEN,SHORT,16.74,10,
+2026-12-01,TWST,OPEN,SHORT,115,10,
+2026-12-03,MLYS,OPEN,LONG,15.38,10,Looks good ahead of the Dec 22 PDUFA for lorundrostat: very high odds of approval in my view. Cash floor sits at about 40% of the current price and EV sits well below conservative estimates. Sized at 10% with the plan to trim after the binary due to dilution concerns.
+2026-12-08,COGT,CLOSE,,27,0,"Sold the full position because the REMS breaks the thesis. The FDA unexpectedly required a REMS for bezuclastinib, citing grade 3 or higher liver enzyme elevations in 6% of patients. I had expected that rate would not be enough to require a REMS. Post-mortem: in hindsight the REMS risk was larger than I accounted for."
+2026-12-14,MRNA,OPEN,SHORT,231.28,10,
+2026-12-14,SMMT,OPEN,SHORT,23.71,10,
+2026-12-15,GPCR,OPEN,LONG,19.81,5,
+2026-12-15,GRAL,OPEN,SHORT,98.11,10,

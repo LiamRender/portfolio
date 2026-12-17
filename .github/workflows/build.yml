@@ -1,0 +1,50 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Weekdays after the US close. GitHub often starts scheduled runs hours late,
+    # so there are several slots at off-peak minutes; any one that runs is enough.
+    - cron: "17 21 * * 1-5"
+    - cron: "43 22 * * 1-5"
+    - cron: "13 1 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python -m portfolio.build --no-cache
+      # Cache-bust: browsers must not pair a new index.html with a stale app.js / style.css.
+      - run: sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

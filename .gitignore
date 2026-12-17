@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+site/data.json
+~$*.xlsx
+.venv/
+.DS_Store
+
+# Personal resume with contact details: kept out of the public repo unless deliberately published
+/resume.pdf
+
+# Raw ChartExchange borrow-fee exports (large); condensed into data/borrow_fees_backfill.csv
+*.borrow_fee_ib.csv

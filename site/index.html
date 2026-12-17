@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Track Record</title>
+<meta name="description" content="Long/short equity track record: positions, theses, alpha and beta, updated daily.">
+<link rel="stylesheet" href="style.css?v=dev">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8" defer></script>
+<script src="app.js?v=dev" defer></script>
+</head>
+<body>
+<div class="viz-root">
+<header class="top">
+  <div>
+    <h1 id="name">Portfolio Track Record</h1>
+    <p class="sub" id="headline"></p>
+    <p class="sub" id="goal"></p>
+    <p class="links" id="links"></p>
+  </div>
+  <div class="asof">
+    <div id="asof"></div>
+    <button id="theme" type="button" aria-label="Toggle dark mode">◐</button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#performance">Performance</a><a href="#positions">Open book</a><a href="#catalysts">Catalysts</a><a href="#closed">Closed trades</a><a href="#groups">Biotech vs other</a>
+  <a href="#risk">Risk &amp; attribution</a><a href="#method">Methodology</a>
+</nav>
+
+<main>
+<section id="kpis" class="kpis" aria-label="Key statistics"></section>
+<section id="kpi-strip" class="kpi-strip" aria-label="Risk and alpha breakdown"></section>
+
+<section id="performance" class="card">
+  <div class="card-head">
+    <h2>Growth of a hypothetical <span class="start-nav">$1,000</span> vs <span class="bench-name">SPY</span> and <span class="sbench-name">XBI</span></h2>
+    <div class="seg" role="group" aria-label="Chart view">
+      <button data-view="growth" class="on" type="button">Cumulative</button>
+      <button data-view="drawdown" type="button">Drawdown</button>
+    </div>
+  </div>
+  <div id="chart-main" class="chart"></div>
+  <details><summary>Monthly returns table</summary><div id="monthly"></div></details>
+</section>
+
+<section id="positions" class="card">
+  <div class="card-head"><h2>Open book</h2><p class="hint" id="book-summary"></p></div>
+  <div class="table-wrap"><table id="t-open" class="data"></table></div>
+</section>
+
+<section id="catalysts" class="card">
+  <div class="card-head"><h2>Upcoming catalysts</h2>
+    <p class="hint">Major scheduled events for names in the current book: FDA decisions, pivotal data, filings, earnings.</p></div>
+  <div class="table-wrap"><table id="t-cat" class="data"></table></div>
+</section>
+
+<section id="closed" class="card">
+  <div class="card-head"><h2>Closed trades</h2><p class="hint" id="closed-summary"></p></div>
+  <div class="table-wrap"><table id="t-closed" class="data"></table></div>
+</section>
+
+<section id="groups" class="card">
+  <div class="card-head"><h2>Biotech &amp; life sciences vs other sectors</h2>
+    <p class="hint">The book is mostly biotech and pharma; this splits the record so each part can be judged on its own.</p></div>
+  <h3>Closed positions</h3>
+  <div class="table-wrap"><table id="t-groups-closed" class="data compact"></table></div>
+  <h3>Open positions <span class="flag">(unrealized, marked to the latest close)</span></h3>
+  <div class="table-wrap"><table id="t-groups-open" class="data compact"></table></div>
+  <p class="hint mt" id="groups-note"></p>
+  <h3 class="mt">Alpha by sleeve <span class="flag">(daily regression, whole record)</span></h3>
+  <p class="hint">Each sleeve against its own benchmark: biotech &amp; life sciences vs <span class="sbench-name">XBI</span>, other
+    sectors vs <span class="bench-name">SPY</span>. Beta-adjusted, so a hedged or short-heavy sleeve is not judged by the index's return.</p>
+  <div class="kpis sleeve-vs" id="sleeve-vs"></div>
+  <div class="table-wrap"><table id="t-sleeves" class="data compact"></table></div>
+  <p class="hint mt" id="sleeves-note"></p>
+</section>
+
+<section id="risk" class="grid2">
+  <div class="card"><h2>Contribution to return by position</h2><div id="chart-contrib" class="chart tall"></div></div>
+  <div class="card">
+    <h2>Exposure over time</h2><div id="chart-exposure" class="chart short"></div>
+    <h2 class="mt">Rolling <span id="rb-days"></span>-day beta</h2><div id="chart-beta" class="chart short"></div>
+  </div>
+  <div class="card wide">
+    <div class="card-head">
+      <h2>Cumulative contribution to return</h2>
+      <div class="seg" role="group" aria-label="Attribution grouping" id="attr-seg">
+        <button data-view="side" class="on" type="button">Long / short</button>
+        <button data-view="group" type="button">Biotech / other</button>
+        <button data-view="sector" type="button">Sector</button>
+      </div>
+    </div>
+    <div id="chart-attr" class="chart short"></div>
+    <p class="hint">Each group's cumulative dollar P&amp;L as a share of the starting <span class="start-nav">$1,000</span>; the
+      lines add up exactly to the portfolio's total return. Smaller sectors are grouped as Other.</p>
+  </div>
+  <div class="card wide" id="rules-card">
+    <h2>Risk rules &amp; goals</h2>
+    <ul class="rules" id="rules"></ul>
+    <p class="hint" id="rules-note"></p>
+  </div>
+  <div class="card fill"><h2>Current sector exposure</h2><div id="chart-sector" class="chart"></div>
+    <p class="hint">Biotech, pharma, life-science tools and diagnostics are one group here: the shorts in tools and
+      diagnostics are life-science calls.</p></div>
+  <div class="card"><h2>Risk statistics</h2><table id="t-risk" class="data compact"></table></div>
+</section>
+
+<section id="method" class="card prose">
+  <h2>Methodology</h2>
+  <ul>
+    <li><b>Model portfolio.</b> A hypothetical <span class="start-nav">$1,000</span>, starting in cash. Every trade sets the
+      position to an explicit percentage of portfolio value at the price I recorded that day; whatever is not invested is held
+      as cash. Between trades, share counts are fixed, so weights drift with prices, and an add or trim buys or sells whatever
+      it takes to move the drifted weight to the new target. Cash and short proceeds earn the T-bill rate
+      (<span id="rf-src"></span>); if longs ever exceed portfolio value plus short proceeds, the shortfall is charged the same rate.</li>
+    <li><b>Sizing history.</b> Trades from November 2026 on use the sizes I set at the time. Earlier trades were logged in a
+      spreadsheet without sizes and are restated at an equal 10% each, with each add doubling the position, except where a size
+      was recorded: the OKLO short (5%, added to 10%), the January 2026 basket (5% to 10% per name), BCYC (5%) and the
+      MSTR/IBIT pair trade.</li>
+    <li><b>Long cap.</b> Whenever a day's buying takes total longs above 100% of portfolio value (at that day's close), every
+      long, including that day's new buys, is trimmed by the same fraction to bring longs back to 98%. These trims are marked
+      <i>automatic</i> in each position's timeline and count in its return like any other trim.</li>
+    <li><b>Pair trades.</b> Legs opened together as one idea (MSTR/IBIT: short MSTR 2:1 against long bitcoin through IBIT,
+      10% of the portfolio gross) count as <i>one trade</i> in the hit rate, trade counts and averages. The pair's return and
+      alpha are the legs' combined P&amp;L and alpha over the total capital committed to both legs (dollars bought plus
+      dollars shorted). Each leg is still shown, indented under the pair, with its own return and alpha. Pair legs are exempt
+      from the long cap, so their ratio is kept.</li>
+    <li><b>Returns</b> use dividend- and split-adjusted prices. A short's return is the negative of the stock's return.
+      Trades with adds or trims use the dollars actually invested and share-weighted cost (entry prices are never
+      simply averaged); a trim sells its fraction of the shares held.
+      Annualized returns are only shown for holds of at least <span id="min-ann"></span> days.</li>
+    <li><b>Short borrow costs.</b> Shorts pay a stock-loan fee on the value of the shares borrowed, accrued daily
+      (actual/360) and taken out of cash, so it lowers each short's return, alpha and contribution. Each night is charged
+      that day's actual Interactive Brokers borrow rate at the close (published by IBKR, fetched daily via iBorrowDesk and archived
+      here). History older than iBorrowDesk's one-year window comes from ChartExchange's record of the same IBKR feed, which
+      matches the archive exactly on every overlapping day. Each short's detail view shows the average rate paid.</li>
+    <li><b>Trade alpha (CAPM).</b> Actual return minus the return of a CAPM-fair asset with the same beta over the same dates and
+      sizing (same dollars in, same fraction of units out on the same days): daily <i>r<sub>f</sub> + β(r<sub>m</sub> − r<sub>f</sub>)</i>, compounded. For shorts the sign flips, so a short
+      that simply falls with the market earns no alpha, and one held through a rising market is credited for it.</li>
+    <li><b>Beta.</b> Per stock: OLS on <span id="beta-wk"></span> weekly returns vs <span class="bench-name">SPY</span>, estimated as of the entry date (no look-ahead).
+      Portfolio: <i>realized</i> beta is the regression of daily portfolio excess returns on <span class="bench-name">SPY</span>'s;
+      <i>current</i> beta is the weight-sum of today's position betas, with shorts counted negative (the open book shows each
+      position's beta with its sign; a short in a 1.3-beta stock is −1.3). Sector beta is the same sum within a sector. Jensen's alpha is the annualized intercept of that regression.</li>
+    <li><b>Biotech benchmark.</b> Because most of the book is biotech and pharma, results are also shown against
+      <span class="sbench-name">XBI</span> (<span id="sbench-full"></span>), an equal-weighted index of US biotech stocks that matches
+      the small- and mid-cap names held better than cap-weighted IBB or XLV. Headline alpha and beta stay measured against
+      <span class="bench-name">SPY</span>; <span class="sbench-name">XBI</span> beta and alpha come from the same daily regression on
+      <span class="sbench-name">XBI</span> instead. Because the biotech book runs long/short and much closer to beta-neutral than
+      the index, it is never judged by its return minus <span class="sbench-name">XBI</span>'s: alpha vs
+      <span class="sbench-name">XBI</span> always removes the exposure to <span class="sbench-name">XBI</span> the position or sleeve actually had.</li>
+    <li><b>Biotech vs other.</b> Positions in the sectors <span id="ls-sectors"></span> count as biotech &amp; life sciences;
+      everything else is "other sectors". For each group: equal-weighted average and median trade return, CAPM alpha vs
+      <span class="bench-name">SPY</span>, and for biotech names alpha vs <span class="sbench-name">XBI</span> (the same CAPM
+      construction with <span class="sbench-name">XBI</span> as the market and the stock's 2-year weekly beta to
+      <span class="sbench-name">XBI</span> as of entry); contribution is the group's summed contribution.
+      <i>Sleeve alpha</i>: each sleeve's daily P&amp;L as a share of the prior day's portfolio value, less its net weight times the
+      T-bill rate, regressed on the index's daily excess return. The intercept (annualized) is the sleeve's alpha in portfolio terms
+      and the slope its beta; the sleeves' alphas and betas add up to the whole book's.
+      <i>Benchmark-adjusted alpha</i> measures each sleeve against its own benchmark (biotech &amp; life sciences vs
+      <span class="sbench-name">XBI</span>, other sectors vs <span class="bench-name">SPY</span>) and adds the two alphas. Because each sleeve's return
+      is measured per dollar of the whole portfolio, a sleeve's alpha already reflects its size, and the two add up; the t-stat
+      is that of the sum of the two regression intercepts, allowing for the sleeves' returns being correlated.</li>
+    <li><b>Contribution</b> is a position's (or group's) dollar P&amp;L, including borrow fees and execution slippage, as a share of
+      the starting <span class="start-nav">$1,000</span>, so contributions plus cash interest add up exactly to the total return.</li>
+    <li><b>Data.</b> Prices: Yahoo Finance. Where Yahoo no longer has a stock's history (CRNX, acquired in 2026), weekly closes
+      from Alpha Vantage are used, with the days between weekly closes filled in. Rebuilt every weekday after the close by GitHub Actions from a plain-text trade log.
+      The live record starts December 17, 2026: every trade from then on is committed to the repository's public git history
+      the day it is made, so its timing can be checked. Earlier trades (July 2025 to mid-December 2026) were recorded in
+      spreadsheets at the time and migrated here; the original spreadsheet is in the repository unchanged, along with notes on
+      the corrections made during the migration.</li>
+  </ul>
+  <details id="data-notes"><summary>Data notes</summary><ul id="warnings"></ul></details>
+  <p class="foot">Educational track record of a paper portfolio. Not investment advice. Generated <span id="generated"></span>.</p>
+</section>
+</main>
+</div>
+
+<dialog id="detail" aria-labelledby="d-title">
+  <div class="d-head">
+    <div><h2 id="d-title"></h2><p class="sub" id="d-sub"></p><p class="pair-note" id="d-pair"></p></div>
+    <button type="button" class="close" aria-label="Close" autofocus>✕</button>
+  </div>
+  <div id="d-stats" class="d-stats"></div>
+  <div id="d-chart" class="chart"></div>
+  <div id="d-links" class="links"></div>
+  <div id="d-thesis" class="prose"></div>
+  <h3>Timeline</h3>
+  <ol id="d-timeline" class="timeline"></ol>
+</dialog>
+</body>
+</html>
